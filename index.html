@@ -424,19 +424,20 @@
 </script>
 
 <script>
-  // Editor filter: a card stays when one of its .for icons has the button's editor as its alt.
+  // Editor filter: a card stays when one of its .for icons has an alt starting with the button's editor.
   (function () {
     var buttons = document.querySelectorAll(".filter button");
     var cards = document.querySelectorAll(".grid .card");
-    function editors(card) {
-      var out = [], imgs = card.querySelectorAll(".for img");
-      for (var i = 0; i < imgs.length; i++) out.push(imgs[i].getAttribute("alt"));
-      return out;
+    // Starts-with, so "DaVinci Resolve Studio" (Ramper) counts as Resolve.
+    function has(card, want) {
+      var imgs = card.querySelectorAll(".for img");
+      for (var i = 0; i < imgs.length; i++) if ((imgs[i].getAttribute("alt") || "").indexOf(want) === 0) return true;
+      return false;
     }
     function pick(btn, keepUrl) {
       var want = btn.getAttribute("data-editor");
       for (var i = 0; i < buttons.length; i++) buttons[i].setAttribute("aria-pressed", buttons[i] === btn ? "true" : "false");
-      for (var j = 0; j < cards.length; j++) cards[j].hidden = !!want && editors(cards[j]).indexOf(want) < 0;
+      for (var j = 0; j < cards.length; j++) cards[j].hidden = !!want && !has(cards[j], want);
       if (keepUrl) return;
       try {
         var q = new URLSearchParams(location.search), key = btn.getAttribute("data-key");
@@ -450,7 +451,7 @@
     try { asked = (new URLSearchParams(location.search).get("editor") || "").toLowerCase(); } catch (e) {}
     for (var i = 0; i < buttons.length; i++) {
       var b = buttons[i], want = b.getAttribute("data-editor"), n = 0;
-      for (var j = 0; j < cards.length; j++) if (!want || editors(cards[j]).indexOf(want) >= 0) n++;
+      for (var j = 0; j < cards.length; j++) if (!want || has(cards[j], want)) n++;
       b.querySelector(".n").textContent = n;
       if (asked && b.getAttribute("data-key") === asked) start = b;
       b.addEventListener("click", function () { pick(this); });

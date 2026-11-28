@@ -189,6 +189,16 @@
   .spec dd small{display:block; font-family:Montserrat,sans-serif; font-weight:400;
     font-size:.8rem; color:var(--ink-faint); letter-spacing:0; margin-top:4px}
 
+  /* ---------------- testimonials (Tellybox's block, 2026-11-28, at this page's 4 px corners) ---------------- */
+  .quotes{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .quote{margin:0;padding:26px 26px 22px;background:var(--panel);border:1px solid var(--edge);border-radius:4px;display:flex;flex-direction:column;gap:18px}
+  .quote blockquote{margin:0;font-size:var(--step);line-height:1.45;color:var(--ink)}
+  .quote blockquote::before{content:"\201C";display:block;font:700 3em/1 Georgia,"Times New Roman",serif;height:.55em;margin-bottom:6px;color:var(--brand)}
+  .quote .tr{display:block;margin-top:10px;font-size:.78em;color:var(--ink-dim)}
+  .quote figcaption{margin-top:auto;font-size:.92rem;color:var(--ink-dim)}
+  .quote figcaption b{color:var(--ink);font-weight:600}
+  .quotes.one{grid-template-columns:minmax(0,640px)}
+
   /* ---------------- closing capture ---------------- */
   .close{background:var(--panel)}
   .close .shell{display:grid; grid-template-columns:1fr auto; gap:clamp(24px,4vw,52px); align-items:center}
@@ -335,6 +345,16 @@
       <div><dt class="tag">Price</dt><dd>Free<small>And it stays free</small></dd></div>
     </dl>
     <p class="consent" style="max-width:70ch; margin-top:18px">Only grab what you have the right to use. Trawler saves what you ask it to; whether you may use it is between you and its owner.</p>
+  </div>
+</section>
+
+<section class="said">
+  <div class="shell">
+    <div class="head">
+      <p class="tag">From people using it</p>
+      <h2>What editors say.</h2>
+    </div>
+    <div class="quotes one"><figure class="quote"><blockquote><span lang="es">…para politica usamos mucho material de internet y wow una maravilla, porque siempre es un problema buscar descargar el material en buena calidad.</span><span class="tr" lang="en">…in politics we use a lot of material from the internet, and wow, it's wonderful, because finding a way to download material in good quality is always a problem.</span></blockquote><figcaption><b>Uriel</b>, video editor</figcaption></figure></div>
   </div>
 </section>
 

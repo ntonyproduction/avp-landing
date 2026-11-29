@@ -144,11 +144,17 @@
       <p class="aside">Something not working? Email <a href="mailto:hello@audiovisionproductions.ca">hello@audiovisionproductions.ca</a> and I'll sort it out.</p>
     </div>
 
-    <!-- Shown when the order was a licence key: the key is the product, so it goes on the page. -->
+    <!-- Shown when the order was a licence key: the key is the product, so it goes on the page. An order that is a
+         download AND a key (an app sold whole, whose installer asks for the key) shows the download above the key. -->
     <div id="licence" hidden>
       <p class="tag">Payment received <span class="on">&middot;</span> thank you</p>
-      <h1>Thanks. Here is your licence key.</h1>
-      <p class="lede"><b id="licence-product">Your Pro unlock</b> is this key. No file to download. Copy it and paste it in the app.</p>
+      <h1 id="licence-title">Thanks. Here is your licence key.</h1>
+      <p class="lede" id="licence-lede"><b id="licence-product">Your Pro unlock</b> is this key. No file to download. Copy it and paste it in the app.</p>
+
+      <div class="get" id="licence-get" hidden>
+        <p><b>Your download</b><span>Opens your download page &middot; the installer</span></p>
+        <a class="btn" id="licence-download" href="#">Get your download</a>
+      </div>
 
       <div class="key">
         <span>Your licence key</span>
@@ -217,6 +223,7 @@
     document.getElementById('download').href = portal;
     document.getElementById('portal').href = portal;
     document.getElementById('either-open').href = portal;
+    document.getElementById('licence-download').href = portal;
     document.getElementById('lost').hidden = true;
     // Drop Polar's session token from the address bar, so a bookmark or a shared screenshot
     // does not carry it. The checkout id stays: the button needs it on a reload.
@@ -238,13 +245,13 @@
     }
 
     function land(order) {
-      if (order.kind !== 'licence') {
+      if (order.kind !== 'licence' && order.kind !== 'both') {
         // A download, as before. Without an answer, the page points at both kinds instead of guessing.
         if (order.state !== 'unknown') return show('paid');
         document.title = 'Your order · Audio Vision Productions';
         return show('either');
       }
-      if (tries === 0) showLicence(order.product, order.steps);
+      if (tries === 0) showLicence(order.product, order.steps, order.kind === 'both');
       var keys = order.keys || [];
       if (keys.length) return showKeys(keys);
       if (++tries < 20) return setTimeout(ask, 3000);
@@ -252,9 +259,19 @@
       document.getElementById('key-late').hidden = false;
     }
 
-    function showLicence(product, steps) {
-      document.title = 'Your licence key · Audio Vision Productions';
-      if (product) document.getElementById('licence-product').textContent = product;
+    function showLicence(product, steps, both) {
+      document.title = (both ? 'Your download and key' : 'Your licence key') + ' · Audio Vision Productions';
+      if (both) {
+        // the installer to download, then this key to paste in it
+        document.getElementById('licence-title').textContent = 'Thanks. Here is your download and your key.';
+        var lede = document.getElementById('licence-lede');
+        lede.textContent = '';
+        var name = document.createElement('b');
+        name.textContent = product || 'Your tool';
+        lede.appendChild(name);
+        lede.appendChild(document.createTextNode(' is the installer below and this key. Install it, then paste the key in the app.'));
+        document.getElementById('licence-get').hidden = false;
+      } else if (product) document.getElementById('licence-product').textContent = product;
       document.getElementById('unlock-steps').innerHTML = (steps && steps.length ? steps : PLAIN_UNLOCK)
         .map(function (step) { return '<li><span>' + step + '</span></li>'; }).join('');
       show('licence');

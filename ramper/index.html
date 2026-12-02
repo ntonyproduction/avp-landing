@@ -139,6 +139,15 @@
   .spec dd small{display:block; font-family:Montserrat,sans-serif; font-weight:400;
     font-size:.8rem; color:var(--ink-faint); letter-spacing:0; margin-top:4px}
 
+  /* ---------------- testimonials (Trawler's block, 2026-12-02, at this page's 4 px corners) ---------------- */
+  .quotes{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .quote{margin:0;padding:26px 26px 22px;background:var(--panel);border:1px solid var(--edge);border-radius:4px;display:flex;flex-direction:column;gap:18px}
+  .quote blockquote{margin:0;font-size:var(--step);line-height:1.45;color:var(--ink)}
+  .quote blockquote::before{content:"\201C";display:block;font:700 3em/1 Georgia,"Times New Roman",serif;height:.55em;margin-bottom:6px;color:var(--brand)}
+  .quote figcaption{margin-top:auto;font-size:.92rem;color:var(--ink-dim)}
+  .quote figcaption b{color:var(--ink);font-weight:600}
+  .quotes.one{grid-template-columns:minmax(0,640px)}
+
   /* ---------------- closing capture ---------------- */
   .close{background:var(--panel)}
   .close .shell{display:grid; grid-template-columns:1fr auto; gap:clamp(24px,4vw,52px); align-items:center}
@@ -232,6 +241,16 @@
       <li><p class="tag">Zoom &middot; Motion Blur</p><h3>The punch-in, timed for you.</h3><p>Zoom pushes in on each moment and eases back out. Motion Blur is Resolve's own, one click.</p></li>
       <li><p class="tag">Slow motion</p><h3>Smooth, and honest about it.</h3><p>Optical flow by default, and the graph shows how slow your footage can go before it starts to smear.</p></li>
     </ul>
+  </div>
+</section>
+
+<section class="said">
+  <div class="shell">
+    <div class="head">
+      <p class="tag">From people using it</p>
+      <h2>What editors say.</h2>
+    </div>
+    <div class="quotes one"><figure class="quote"><blockquote>tested it out - really handy plugin, especially for someone like me where speed ramps feel like dark souls</blockquote><figcaption><b>@irsyme</b>, on Instagram</figcaption></figure></div>
   </div>
 </section>
 

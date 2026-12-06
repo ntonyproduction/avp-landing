@@ -172,6 +172,16 @@
        keeps its 1:1 crop; only the empty ones shrink. */
     .shot.empty{aspect-ratio:5/2}
   }
+
+  /* what editors say ---------------------------------------------------------- */
+  .said{padding-block:clamp(48px,7vw,84px) 8px}
+  .said h2{font-size:clamp(1.5rem,3vw,2rem); font-weight:800; letter-spacing:-.02em; margin:0 0 26px}
+  .quotes{display:grid; gap:18px; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+  .quote{margin:0; padding:26px 26px 22px; background:var(--panel); border:1px solid var(--edge); border-radius:4px; display:flex; flex-direction:column; gap:18px}
+  .quote blockquote{margin:0; font-size:1.05rem; line-height:1.45; color:var(--ink)}
+  .quote blockquote::before{content:"\201C"; display:block; font:700 3em/1 Georgia,"Times New Roman",serif; height:.55em; margin-bottom:6px; color:var(--brand)}
+  .quote figcaption{margin-top:auto; font-size:.92rem; color:var(--ink-dim)}
+  .quote figcaption b{color:var(--ink); font-weight:600}
 </style>
 </head>
 <body>
@@ -385,6 +395,11 @@
         </div>
       </a>
 
+    </section>
+
+    <section class="said" aria-labelledby="said-h">
+      <h2 id="said-h">What editors say.</h2>
+      <div class="quotes"><figure class="quote"><blockquote>Been using them in my videos and it really speeds up the process.</blockquote><figcaption><b>@numinous-tv</b>, on YouTube</figcaption></figure><figure class="quote"><blockquote>Some of them are genuinely useful, and I really appreciate the effort you've put into making these resources accessible to everyone.</blockquote><figcaption><b>Parth</b></figcaption></figure><figure class="quote"><blockquote>Thanks for you great tools. Really enjoying them.</blockquote><figcaption><b>Pelle Asselbergs</b></figcaption></figure></div>
     </section>
   </div>
 </main>

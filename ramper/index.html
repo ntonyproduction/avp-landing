@@ -112,6 +112,13 @@
   .short button{position:absolute; right:12px; bottom:12px; background:rgba(13,16,20,.82); color:var(--ink);
     border:1px solid var(--edge); border-radius:2px; padding:6px 10px; backdrop-filter:blur(6px); cursor:pointer}
 
+  /* ---------------- markers (1.6): the release story, silent, at the size it is shown ---------------- */
+  .marker .shell{display:grid; grid-template-columns:1fr auto; gap:clamp(28px,5vw,72px); align-items:center}
+  .marker .head{margin-bottom:0}
+  .tall{width:360px; max-width:100%; aspect-ratio:9/16; margin:0; border:1px solid var(--edge); border-radius:6px; overflow:hidden; background:var(--panel)}
+  .tall video{display:block; width:100%; height:100%; object-fit:cover}
+  @media (max-width:860px){.marker .shell{grid-template-columns:minmax(0,1fr)} .tall{margin-inline:auto}}
+
   /* ---------------- the panel: its real picture, full width, three things it does under it ---------------- */
   .panelshot{margin:0}
   .panelshot img{width:100%; height:auto; border-radius:6px; border:1px solid var(--edge)}
@@ -241,6 +248,19 @@
       <li><p class="tag">Zoom &middot; Motion Blur</p><h3>The punch-in, timed for you.</h3><p>Zoom pushes in on each moment and eases back out. Motion Blur is Resolve's own, one click.</p></li>
       <li><p class="tag">Slow motion</p><h3>Smooth, and honest about it.</h3><p>Optical flow by default, and the graph shows how slow your footage can go before it starts to smear.</p></li>
     </ul>
+  </div>
+</section>
+
+<section class="marker">
+  <div class="shell">
+    <div class="head">
+      <p class="tag">Markers <span class="on">&middot;</span> new in 1.6</p>
+      <h2>Slow motion on the frame you pick.</h2>
+      <p>Put a marker on your clip in Resolve (press M), then pick a shape. Its main moment lands right on that frame: fully slow, frozen, or the turn of a rewind.</p>
+    </div>
+    <figure class="tall">
+      <video src="marker.mp4" poster="marker.jpg" autoplay muted loop playsinline preload="metadata" aria-label="A marker dropped on a clip in Resolve with the M key, the Slow Down shape picked in Ramper, its speed curve slowing down onto the marker, and a car slowing on that frame"></video>
+    </figure>
   </div>
 </section>
 

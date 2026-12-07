@@ -371,6 +371,16 @@
   .close .offer{background:var(--ground)}
   .close input[type=email]{background:var(--ground)}
 
+  /* ---------------- buy, mid-page (2026-12-07, Anthony: the end of the page is too far to scroll for the button) ---------------- */
+  .midbuy{background:var(--panel)}
+  .midbuy .shell{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,520px); gap:clamp(24px,4vw,56px); align-items:center}
+  .midbuy h2{margin-bottom:10px}
+  .midbuy p{color:var(--ink-dim); max-width:46ch}
+  .midbuy .offers{margin-top:0}
+  .midbuy .offer p{max-width:none}
+  .midbuy .offer{background:var(--ground)}
+  @media (max-width:860px){.midbuy .shell{grid-template-columns:minmax(0,1fr)}}
+
   /* ---------------- footer ---------------- */
   footer{border-top:1px solid var(--edge); padding-block:30px; color:var(--ink-faint); font-size:.85rem}
   footer .shell{display:flex; gap:18px; justify-content:space-between; flex-wrap:wrap; align-items:flex-start}
@@ -471,6 +481,24 @@
   </div>
 </section>
 <!-- /FEATURES -->
+
+<!-- BUY, MID-PAGE (2026-12-07, Anthony): the hero's two boxes again, so nobody has to scroll to the end to buy -->
+<section class="midbuy">
+  <div class="shell">
+    <div>
+      <p class="tag">Seen enough?</p>
+      <h2>Get Tellybox.</h2>
+      <p>One installer puts it into DaVinci Resolve and Premiere Pro, on Windows and Mac. Or take it with the Documentary Kit: music, sounds, looks and markup.</p>
+    </div>
+    <div class="offers" data-ends="2026-11-09T04:59:00Z">
+        <p class="tag"><span class="launch-only">Launch prices <span class="on">&middot;</span> </span>one payment, no subscription</p>
+        <div class="tiers"><div class="offer" data-checkout="https://buy.polar.sh/polar_cl_9GIHxyicJ0Yy4NR20CzkOo1gZdl5OD82Fgwf63VhIHz" data-code="TELLYBOX19" data-launch="19" data-regular="39"><p class="tier">Tellybox</p><p class="price"><b class="now">$19</b> <s class="was">$39</s> <span class="cur">USD</span></p><p class="what">The effect only. Resolve and Premiere.</p><a class="btn buy ghost" href="https://buy.polar.sh/polar_cl_9GIHxyicJ0Yy4NR20CzkOo1gZdl5OD82Fgwf63VhIHz">Buy Tellybox</a></div><div class="offer kit" data-checkout="https://buy.polar.sh/polar_cl_7Nd6jjf3NyIJmuhQqvE6XwY5D2uHzv7Z4enAc305vkL" data-code="DOCKIT29" data-launch="29" data-regular="59"><p class="badge">Best value</p><p class="tier">Tellybox + Documentary Kit</p><p class="price"><b class="now">$29</b> <s class="was">$59</s> <span class="cur">USD</span></p><p class="what">Tellybox, plus music, sounds, looks and markup.</p><a class="btn buy" href="https://buy.polar.sh/polar_cl_7Nd6jjf3NyIJmuhQqvE6XwY5D2uHzv7Z4enAc305vkL">Get Tellybox + the kit</a></div></div>
+        <p class="timer">Launch prices end in <span class="clock">7d 00h 00m 00s</span></p>
+        <p class="consent"><span class="launch-only">Then $39 and $59, from <span class="when"></span>. </span>Windows and Mac, Resolve and Premiere, one installer. The download is on the page right after you pay. Checkout by Polar. USD, plus tax where it applies. Refunds within 14 days.</p>
+      </div>
+  </div>
+</section>
+<!-- /BUY, MID-PAGE -->
 
 <section>
   <div class="shell">

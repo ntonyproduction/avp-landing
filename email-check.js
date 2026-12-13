@@ -1,4 +1,5 @@
-/* Catches the common typos in an email address before the Kit form posts it.
+/* Catches the common typos in an email address before the signup form posts it (Kit's, or
+ * time-tracker's /api/mail/subscribe for a tool that has left Kit).
  *
  * Kit cannot reach a mistyped address, so the download email never arrives and the person thinks the
  * page is broken (2026-09-29: an address ending ".comrm" bounced). This only suggests: the first submit
@@ -68,7 +69,7 @@
     try { sessionStorage.setItem("avp_email", email.trim()); sessionStorage.removeItem("avp_editor_asked"); } catch (e) {}
   }
 
-  var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"]');
+  var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"], form[action*="/api/mail/subscribe"]');
   for (var f = 0; f < forms.length; f++) (function (form) {
     var input = form.querySelector('input[name="email_address"]');
     if (!input) return;

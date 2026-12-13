@@ -248,12 +248,13 @@
       <p class="lede">Paste a link, drag across the waveform, press HAUL. <b>Only that part downloads, ready to drag into any editor.</b> In Resolve Studio it lands at your playhead by itself.</p>
 
       <div class="capture">
-        <!-- Posts to the Kit form "Trawler download". Kit requires the field to be named email_address.
+        <!-- Posts to time-tracker's own list (left Kit 2026-12). Was the Kit form "Trawler download". Kit requires the field to be named email_address.
              fields[source] fills Kit's "Source" custom field from the link's ?from= tag (script at the end). -->
-        <form action="https://app.kit.com/forms/10006583/subscriptions" method="post" id="signup">
+        <form action="https://time-tracker-production-0a32.up.railway.app/api/mail/subscribe?tool=trawler" method="post" id="signup">
           <label class="tag" for="email">Where should I send it?</label>
           <input type="email" id="email" name="email_address" required autocomplete="email" placeholder="you@studio.com">
           <input type="hidden" name="fields[source]" value="">
+          <input type="text" name="avp_hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
           <button class="btn" type="submit">Send the download</button>
         </form>
         <p class="consent">Updates when I improve it, plus whatever I build next. Unsubscribe from any message.</p>
@@ -366,10 +367,11 @@
       <p>The app for Windows or Mac, about 240 MB.</p>
     </div>
     <div class="capture">
-      <form action="https://app.kit.com/forms/10006583/subscriptions" method="post" id="signup2">
+      <form action="https://time-tracker-production-0a32.up.railway.app/api/mail/subscribe?tool=trawler" method="post" id="signup2">
         <label class="tag" for="email2">Where should I send it?</label>
         <input type="email" id="email2" name="email_address" required autocomplete="email" placeholder="you@studio.com">
         <input type="hidden" name="fields[source]" value="">
+        <input type="text" name="avp_hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <button class="btn" type="submit">Send the download</button>
       </form>
       <p class="consent">Updates when I improve it, plus whatever I build next. Unsubscribe from any message.</p>
@@ -426,7 +428,7 @@
       host: location.href,
       search: tag && !/[?&]utm_source=/.test(location.search) ? "?utm_source=" + tag : location.search
     };
-    var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"]');
+    var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"], form[action*="/api/mail/subscribe"]');
     for (var i = 0; i < forms.length; i++) {
       for (var name in values) {
         var input = forms[i].querySelector('input[name="' + name + '"]');

@@ -289,10 +289,11 @@
       <p class="lede">Put Velvox on your voice track in DaVinci Resolve, Premiere Pro or Final Cut Pro, on Windows or Mac. It cuts the rumble and the mud, evens out your level, adds presence and lands the voice at about -16 LUFS by itself. <b>Made for a voice recorded in a quiet room.</b></p>
 
       <div class="capture">
-        <form action="https://app.kit.com/forms/10159490/subscriptions" method="post" id="signup">
+        <form action="https://time-tracker-production-0a32.up.railway.app/api/mail/subscribe?tool=velvox" method="post" id="signup">
           <label class="tag" for="email">Where should I send it?</label>
           <input type="email" id="email" name="email_address" required autocomplete="email" placeholder="you@studio.com">
           <input type="hidden" name="fields[source]" value="">
+          <input type="text" name="avp_hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
           <button class="btn" type="submit">Send the download</button>
         </form>
         <p class="consent">Updates when I improve it, plus whatever I build next. Unsubscribe from any message.</p>
@@ -428,10 +429,11 @@
       <p>The plugin for Windows and Mac, with an install guide for Resolve and one for Premiere, in one download.</p>
     </div>
     <div class="capture">
-      <form action="https://app.kit.com/forms/10159490/subscriptions" method="post" id="signup2">
+      <form action="https://time-tracker-production-0a32.up.railway.app/api/mail/subscribe?tool=velvox" method="post" id="signup2">
         <label class="tag" for="email2">Where should I send it?</label>
         <input type="email" id="email2" name="email_address" required autocomplete="email" placeholder="you@studio.com">
         <input type="hidden" name="fields[source]" value="">
+        <input type="text" name="avp_hp" value="" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
         <button class="btn" type="submit">Send the download</button>
       </form>
       <p class="consent">Updates when I improve it, plus whatever I build next. Unsubscribe from any message.</p>
@@ -510,7 +512,7 @@
       host: location.href,
       search: tag && !/[?&]utm_source=/.test(location.search) ? "?utm_source=" + tag : location.search
     };
-    var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"]');
+    var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"], form[action*="/api/mail/subscribe"]');
     for (var i = 0; i < forms.length; i++) {
       for (var name in values) {
         var input = forms[i].querySelector('input[name="' + name + '"]');

@@ -105,6 +105,8 @@
   /* ---------------- the demo, once there is one (build_landing.py leaves the section out until then) ---------------- */
   .demo .shell{display:grid; grid-template-columns:1fr auto; gap:clamp(28px,5vw,72px); align-items:center}
   .demo .head{margin-bottom:0}
+  .demo.wide .shell{display:block}
+  .demo.wide .head{margin-bottom:30px}
   .short{position:relative; width:400px; max-width:100%; aspect-ratio:4/5; margin:0; border:1px solid var(--edge);
     border-radius:6px; overflow:hidden; background:var(--panel)}
   .short.sound{cursor:pointer}
@@ -229,17 +231,14 @@
   </div>
 </div>
 
-<section class="demo">
+<section class="demo wide">
   <div class="shell">
     <div class="head">
-      <p class="tag">In Resolve <span class="on">&middot;</span> real playback</p>
+      <p class="tag">The walkthrough <span class="on">&middot;</span> 7 min on YouTube</p>
       <h2>Pick a shape. The clip plays it.</h2>
-      <p>Pick a shape, and it's on your clip. Drag a point, add zoom, put a marker on the beat. Click it for the sound.</p>
+      <p>The whole tool in seven minutes: opening Ramper from Resolve, picking a shape, dragging the graph, putting the slow part on a marker. Click it to watch with sound.</p>
     </div>
-    <figure class="short sound" id="demoBox">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Anthony&#x27;s 47-second tour of Ramper, filmed on his screen and captioned: opening it from Resolve&#x27;s Workflow Integrations menu, picking a ramp, a drifting car slowing down and speeding up, dragging points on the speed graph, a zoom riding the ramp, Resolve&#x27;s own speed curve, and the library of shapes"></video>
-      <button class="tag" type="button" id="soundBtn" aria-pressed="false">Sound off</button>
-    </figure>
+    <figure class="film" data-youtube="yOD-ut_99ME"><video src="walkthrough.mp4" poster="walkthrough.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video><button type="button" class="film-play" aria-label="Play the Ramper walkthrough with sound, 7 minutes, on YouTube"><span class="film-icon" aria-hidden="true"></span><span>Watch with sound <span class="on">7 min</span></span></button></figure>
   </div>
 </section>
 
@@ -277,21 +276,6 @@
     <figure class="tall">
       <video src="marker.mp4" poster="marker.jpg" autoplay muted loop playsinline preload="metadata" aria-label="A marker dropped on a clip in Resolve with the M key, the Slow Down shape picked in Ramper, its speed curve slowing down onto the marker, and a car slowing on that frame"></video>
     </figure>
-  </div>
-</section>
-
-<!-- The walkthrough (Anthony, 2026-12-17: "post the YouTube walkthrough tutorial on the Ramper page"). It went public
-     2026-12-16: https://youtu.be/yOD-ut_99ME, 7 min 18. walkthrough.mp4 = Dropbox YouTube/Ramper/Ramper walkthrough -
-     Final (upload).mp4 from 31.0 s for 9.5 s (the Ramper montage), 1280 x 720, no audio; walkthrough.jpg its frame at 33.5 s.
-     A click puts YouTube's player in its place, with sound, from the start (Tellybox's walkthrough does the same). -->
-<section class="walk">
-  <div class="shell">
-    <div class="head">
-      <p class="tag">The walkthrough <span class="on">&middot;</span> 7 min on YouTube</p>
-      <h2>Every speed ramp, start to finish.</h2>
-      <p>Opening Ramper from Resolve, picking a shape, dragging the graph, putting the slow part on a marker. The whole tool, on real footage.</p>
-    </div>
-    <figure class="film" data-youtube="yOD-ut_99ME"><video src="walkthrough.mp4" poster="walkthrough.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video><button type="button" class="film-play" aria-label="Play the Ramper walkthrough with sound, 7 minutes, on YouTube"><span class="film-icon" aria-hidden="true"></span><span>Watch with sound <span class="on">7 min</span></span></button></figure>
   </div>
 </section>
 

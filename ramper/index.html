@@ -119,6 +119,21 @@
   .tall video{display:block; width:100%; height:100%; object-fit:cover}
   @media (max-width:860px){.marker .shell{grid-template-columns:minmax(0,1fr)} .tall{margin-inline:auto}}
 
+  /* ---------------- the walkthrough (2026-12-17): its montage loops silently; a click swaps in YouTube's player ---------------- */
+  .film{position:relative; margin:0; aspect-ratio:16/9; border:1px solid var(--edge); border-radius:6px; overflow:hidden;
+    background:var(--panel); cursor:pointer}
+  .film video,.film iframe{display:block; width:100%; height:100%; border:0; object-fit:cover}
+  .film-play{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); display:flex; align-items:center;
+    gap:12px; padding:12px 20px 12px 14px; border:0; border-radius:999px; background:rgba(10,14,18,.78); color:#fff;
+    font:inherit; font-weight:600; white-space:nowrap; cursor:pointer; backdrop-filter:blur(6px); transition:background .2s, transform .2s}
+  .film:hover .film-play,.film-play:focus-visible{background:#e00; transform:translate(-50%,-50%) scale(1.04)}
+  .film-play .on{opacity:.7; font-weight:400; margin-left:4px}
+  .film-icon{width:34px; height:34px; border-radius:50%; background:#fff; position:relative; flex:none}
+  .film-icon::after{content:""; position:absolute; left:13px; top:10px; border-left:12px solid #111;
+    border-top:7px solid transparent; border-bottom:7px solid transparent}
+  @media (max-width:560px){ .film-play{gap:8px; padding:8px 14px 8px 8px; font-size:.9rem} .film-play .on{display:none}
+    .film-icon{width:28px; height:28px} .film-icon::after{left:11px; top:8px; border-left-width:10px; border-top-width:6px; border-bottom-width:6px} }
+
   /* ---------------- the panel: its real picture, full width, three things it does under it ---------------- */
   .panelshot{margin:0}
   .panelshot img{width:100%; height:auto; border-radius:6px; border:1px solid var(--edge)}
@@ -265,6 +280,21 @@
   </div>
 </section>
 
+<!-- The walkthrough (Anthony, 2026-12-17: "post the YouTube walkthrough tutorial on the Ramper page"). It went public
+     2026-12-16: https://youtu.be/yOD-ut_99ME, 7 min 18. walkthrough.mp4 = Dropbox YouTube/Ramper/Ramper walkthrough -
+     Final (upload).mp4 from 31.0 s for 9.5 s (the Ramper montage), 1280 x 720, no audio; walkthrough.jpg its frame at 33.5 s.
+     A click puts YouTube's player in its place, with sound, from the start (Tellybox's walkthrough does the same). -->
+<section class="walk">
+  <div class="shell">
+    <div class="head">
+      <p class="tag">The walkthrough <span class="on">&middot;</span> 7 min on YouTube</p>
+      <h2>Every speed ramp, start to finish.</h2>
+      <p>Opening Ramper from Resolve, picking a shape, dragging the graph, putting the slow part on a marker. The whole tool, on real footage.</p>
+    </div>
+    <figure class="film" data-youtube="yOD-ut_99ME"><video src="walkthrough.mp4" poster="walkthrough.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video><button type="button" class="film-play" aria-label="Play the Ramper walkthrough with sound, 7 minutes, on YouTube"><span class="film-icon" aria-hidden="true"></span><span>Watch with sound <span class="on">7 min</span></span></button></figure>
+  </div>
+</section>
+
 <section class="said">
   <div class="shell">
     <div class="head">
@@ -335,6 +365,25 @@
     }
     box.addEventListener("click", flip);
     show();
+  })();
+
+  // The walkthrough: a click anywhere on its silent loop puts YouTube's player in its place, from the start, with sound.
+  (function () {
+    var fig = document.querySelector(".film[data-youtube]");
+    if (!fig) return;
+    var v = fig.querySelector("video");
+    if (v && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { v.removeAttribute("autoplay"); v.pause(); }
+    fig.addEventListener("click", function () {
+      if (fig.querySelector("iframe")) return;
+      var f = document.createElement("iframe");
+      f.src = "https://www.youtube-nocookie.com/embed/" + fig.getAttribute("data-youtube") + "?autoplay=1&start=0&rel=0&playsinline=1";
+      f.title = "Ramper walkthrough";
+      f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+      f.allowFullscreen = true;
+      fig.innerHTML = "";
+      fig.appendChild(f);
+      fig.style.cursor = "auto";
+    });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field (Textback's script).

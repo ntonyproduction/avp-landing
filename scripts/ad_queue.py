@@ -52,7 +52,8 @@ def dropbox_root() -> Path:
 TOOLS = dropbox_root() / "AVP Tools"
 ADS = TOOLS / "Organic Ads"
 READY = ADS / "1 - Ready to post"
-LOG = ADS / "Organic ads log.csv"
+FINISHED = ADS / "0 - Ad Production" / "2 - Finished ads"   # one folder per card: "<card> - <Tool> - <title>"
+LOG =ADS / "Organic ads log.csv"
 QUEUE = ADS / "Posting queue.json"
 TT = "https://time-tracker-production-0a32.up.railway.app"
 
@@ -118,6 +119,17 @@ def ad_number(card: dict, entry: dict, rows: list[dict]) -> int | None:
     """The tool's own ad number (file names use it), which is not the card number."""
     if entry.get("ad"):
         return int(entry["ad"])
+    # The receipt AVP Dashboard leaves when it copies an approved render into Ready to post names the file it wrote,
+    # so it is the truth. A "(ad N" in a card's title can be the Prompter script's number instead: Trawler cards 61
+    # and 62 said "ad 9" and "ad 10" and became ads 11 and 12 (2026-12-18).
+    if FINISHED.is_dir():
+        for folder in FINISHED.glob(f"{card['number']} - *"):
+            receipt = folder / "Copied to Ready to post.txt"
+            if receipt.is_file():
+                m = re.search(rf"{re.escape(card['tool'])} - Organic ad (\d+) - ", receipt.read_text(encoding="utf-8",
+                              errors="replace"), re.I)
+                if m:
+                    return int(m.group(1))
     m = re.search(r"\(ad (\d+)", card.get("title") or "", re.I)
     if m:
         return int(m.group(1))

@@ -268,6 +268,58 @@ link-in-bio cut. Three scripts, each refusing any account but the brand's:
 today's item to Threads and X (the desktop task "Cross-post: today's reel to Threads and X" runs
 it daily at 7:30 PM). Both write the post ids into `Organic ads log.csv`.
 
+## Posting the daily ad
+
+Added 2026-12-17, so that "post the daily ad" is all Anthony has to say. The order rules are in the marketing plan
+(`Dropbox\AVP Tools\Organic Ads\Marketing plan.md`, "Which ad posts next"); `scripts/ad_queue.py` applies them.
+What the Ads tab doesn't hold (each card's ad number when its title doesn't give it, its covers, its YouTube upload,
+the cover pick, dates a piece must post on) is in `Organic Ads\Posting queue.json`.
+
+**Every day at 9 AM, by itself: the cover task.** Since 2026-12-18 (Anthony: thumbnails for the new ads "once a
+day, every day") the laptop's scheduled task "Ads: covers for new Ready ads, onto YouTube for the pick"
+(`ads-daily-covers`, runs while the Claude app is open) does steps 1 to 2 below for every card he has dragged to
+Ready to post, saves the covers in `Dropbox\AVP Tools\<Tool>\Ads\Covers\<tool>-ad<N>a/b/c.jpg`, and reports what
+is waiting for his pick. Do them by hand only when the task has not run.
+
+A card's ad number comes first from the queue file, then from the receipt AVP Dashboard writes when it copies the
+approved render (`2 - Finished ads\<card> - ...\Copied to Ready to post.txt`), and only last from a "(ad N" in the
+card's title, which can be the Prompter script's number (Trawler cards 61 and 62 said 9 and 10, and were 11 and 12).
+
+Trawler never goes on YouTube, not even private, so its pick is made when the daily ad is shown to Anthony for
+approval: he says a, b or c, and `set <card> pick <letter>` records it.
+
+1. `py -3 -u scripts/ad_queue.py status` lists every Ready card with its two cuts, its three covers and its pick.
+   Fix what it says is missing: an ad number (`set <card> ad <N>`), a file named off-pattern (`set <card> link
+   <file>`), covers not drawn yet (three per ad, house style: "Reel covers" below; `set <card> covers a,b,c` if
+   they sit somewhere the script doesn't look).
+2. `py -3 -u scripts/ad_queue.py youtube-batch -n 7 --dry-run`, then without `--dry-run`. For each of the next 7
+   ads in posting order (not Trawler), it writes the YouTube TikTok cut with covers a, b and c on the front, half a
+   second each (`art/covers/cover_frame.py` with three covers), and uploads it **private**, with a placeholder title.
+3. Anthony opens each one in the YouTube app and sets its thumbnail to the cover he likes.
+4. `py -3 -u scripts/ad_queue.py picks` reads each video's current thumbnail through the API (signed `i9.ytimg.com`
+   links, which work while the video is private; the public `i.ytimg.com/vi/<id>/` paths 404 until it is public),
+   crops the 9:16 middle of the 1280x720 image, compares it with the three covers, and records the clear match. A
+   video with no clear match stays unpicked. Proven 2026-12-17 on Ramper ad 55, where his pick (A) differed by 3.4
+   against 19.1 and 19.3 for B and C; an unpicked video reads 30 or more against all three.
+
+Upload the batch a day before its first ad is due: Studio refuses Trim & cut while a fresh upload's claims are
+being checked.
+
+**Every day: "post the daily ad".**
+
+1. `py -3 -u scripts/ad_queue.py next` gives the posting order. Take the first card that reads `ready`; one that
+   is not ready (no pick yet) is skipped, never posted with a guessed cover.
+2. The posting itself is unchanged, and the newest "ALL POSTED" row of `Organic ads log.csv` is the live recipe:
+   loudness gate, captions, the comment-to-DM automation (time-tracker `/admin/instagram`) switched on first,
+   Instagram by `avp_instagram.py post-reel --cover <picked cover>`, Facebook, X, TikTok in TikTok Studio with the
+   picked cover and the "Free download" comment, Threads when its checkpoint clears.
+3. YouTube: the private video is already up with its thumbnail. In Studio, Trim & cut the first `cover_frames x
+   15` frames at 30 fps (45 frames = 00:00 to 01:15 in SS:FF; at 24 fps, 36 frames = 00:00 to 01:12), wait until
+   the edit finishes, check the first frame and the length, then set the real title and description and make it
+   public. Pin the "Free download" comment.
+4. Close it out the same turn: the card to Posted, its Dropbox file request closed, the files moved to `3 -
+   Posted\<Tool>\`, the log row filled in.
+
 ## Reel covers
 
 Every organic ad gets a drawn cover from `art/covers/covers.py`. **This is the house style from

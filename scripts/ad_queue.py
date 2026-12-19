@@ -1,6 +1,6 @@
 """ad_queue - pick the next organic ad to post, and run the weekly YouTube cover batch.
 
-The posting order comes from Time Tracker (GET /api/ads/order), the same order its Ads tab shows: the rules are in
+The posting order comes from Time Tracker (GET /api/ads/order), the same order its Posts tab shows: the rules are in
 time-tracker src/lib/ad-order.ts, in words in the marketing plan ("Which ad posts next"). This script adds what the tab
 doesn't know: the files in Organic Ads\\1 - Ready to post, the covers and the YouTube picks, in
 Organic Ads\\Posting queue.json. The posting itself is Claude's runbook: avp-landing README, "Posting the daily ad".
@@ -120,7 +120,7 @@ def ad_number(card: dict, entry: dict, rows: list[dict]) -> int | None:
                               errors="replace"), re.I)
                 if m:
                     return int(m.group(1))
-    m = re.search(r"\(ad (\d+)", card.get("title") or "", re.I)
+    m = re.search(r"\((?:ad|post) (\d+)", card.get("title") or "", re.I)
     if m:
         return int(m.group(1))
     for r in rows:
@@ -203,7 +203,7 @@ def describe(card: dict, q: dict, rows: list[dict]) -> dict:
 
 # -------------------------------------------------------------------------------------------- ordering ----
 def posting_plan() -> dict:
-    """The order, as the Ads tab shows it. The rules live in time-tracker src/lib/ad-order.ts and nowhere else
+    """The order, as the Posts tab shows it. The rules live in time-tracker src/lib/ad-order.ts and nowhere else
     (2026-12-19: this script had its own copy and missed that Trawler 61 and 62 were the same video)."""
     import requests
     r = requests.get(f"{TT}/api/ads/order", headers={"x-api-key": tt_key()}, timeout=30)

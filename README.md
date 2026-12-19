@@ -271,10 +271,10 @@ it daily at 7:30 PM). Both write the post ids into `Organic ads log.csv`.
 ## Posting the daily ad
 
 Added 2026-12-17, so that "post the daily ad" is all Anthony has to say. The order rules are in the marketing plan
-(`Dropbox\AVP Tools\Organic Ads\Marketing plan.md`, "Which ad posts next") and applied by Time Tracker, whose Ads tab shows Ready to post in that
+(`Dropbox\AVP Tools\Organic Ads\Marketing plan.md`, "Which ad posts next") and applied by Time Tracker, whose Posts tab shows Ready to post in that
 order; `scripts/ad_queue.py` reads the same order from it (2026-12-19). On the cards themselves: **Cut from ad #** (the ad
 a new hook or a re-record repeats) and **Post on** (a day it waits for), by Edit or `ad_queue.py set <card>
-cutfrom|poston <value>`. What the Ads tab doesn't hold (each card's ad number when its title doesn't give it, its covers,
+cutfrom|poston <value>`. What the Posts tab doesn't hold (each card's ad number when its title doesn't give it, its covers,
 its YouTube upload, the cover pick) is in `Organic Ads\Posting queue.json`.
 
 **Every day at 9 AM, by itself: the cover task.** Since 2026-12-18 (Anthony: thumbnails for the new ads "once a

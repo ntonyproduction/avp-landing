@@ -271,9 +271,11 @@ it daily at 7:30 PM). Both write the post ids into `Organic ads log.csv`.
 ## Posting the daily ad
 
 Added 2026-12-17, so that "post the daily ad" is all Anthony has to say. The order rules are in the marketing plan
-(`Dropbox\AVP Tools\Organic Ads\Marketing plan.md`, "Which ad posts next"); `scripts/ad_queue.py` applies them.
-What the Ads tab doesn't hold (each card's ad number when its title doesn't give it, its covers, its YouTube upload,
-the cover pick, dates a piece must post on) is in `Organic Ads\Posting queue.json`.
+(`Dropbox\AVP Tools\Organic Ads\Marketing plan.md`, "Which ad posts next") and applied by Time Tracker, whose Ads tab shows Ready to post in that
+order; `scripts/ad_queue.py` reads the same order from it (2026-12-19). On the cards themselves: **Cut from ad #** (the ad
+a new hook or a re-record repeats) and **Post on** (a day it waits for), by Edit or `ad_queue.py set <card>
+cutfrom|poston <value>`. What the Ads tab doesn't hold (each card's ad number when its title doesn't give it, its covers,
+its YouTube upload, the cover pick) is in `Organic Ads\Posting queue.json`.
 
 **Every day at 9 AM, by itself: the cover task.** Since 2026-12-18 (Anthony: thumbnails for the new ads "once a
 day, every day") the laptop's scheduled task "Ads: covers for new Ready ads, onto YouTube for the pick"
@@ -307,8 +309,9 @@ being checked.
 
 **Every day: "post the daily ad".**
 
-1. `py -3 -u scripts/ad_queue.py next` gives the posting order. Take the first card that reads `ready`; one that
-   is not ready (no pick yet) is skipped, never posted with a guessed cover.
+1. `py -3 -u scripts/ad_queue.py next` gives the posting order, each card with its day. Take the first card that reads `ready` and
+   has no WAIT, or whose WAIT date has come; one that is not ready (no pick yet) is skipped, never posted with a guessed
+   cover. If every card left says WAIT, nothing fresh is ready: tell Anthony, and post a repeat early only on his word.
 2. The posting itself is unchanged, and the newest "ALL POSTED" row of `Organic ads log.csv` is the live recipe:
    loudness gate, captions, the comment-to-DM automation (time-tracker `/admin/instagram`) switched on first,
    Instagram by `avp_instagram.py post-reel --cover <picked cover>`, Facebook, X, TikTok in TikTok Studio with the

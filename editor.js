@@ -9,7 +9,7 @@
  */
 (function () {
   var URL_SAVE = "https://time-tracker-production-0a32.up.railway.app/api/kit/editor";
-  var CHOICES = [["resolve", "Resolve"], ["premiere", "Premiere"], ["final cut", "Final Cut"], ["capcut", "CapCut"], ["other", "Something else"]];
+  var CHOICES = [["resolve", "Resolve"], ["premiere", "Premiere"], ["final cut", "Final Cut"], ["after effects", "After Effects"], ["capcut", "CapCut"], ["other", "Something else"]];
   var email = "";
   try {
     email = sessionStorage.getItem("avp_email") || "";

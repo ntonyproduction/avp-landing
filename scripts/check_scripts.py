@@ -13,6 +13,7 @@ import json
 import os
 import re
 import runpy
+import subprocess
 import sys
 import tempfile
 import time
@@ -123,6 +124,76 @@ try:
 except SystemExit as e:
     failed = e.code
 check("verify still fails when the post cannot be read", bool(failed), failed)
+
+# ---------------- avp_instagram.py: staging a cover when main moved on GitHub ----------------
+
+# Three git checkouts of its own: GitHub's side, this computer's, and another session's.
+site = Path(folder.name) / "site"
+
+
+def g(where, *cmd):
+    r = subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "core.autocrlf=false", *cmd],
+                       cwd=site / where, capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit(f"git {' '.join(cmd)}: {r.stderr}")
+    return r.stdout.strip()
+
+
+def commit(where, path, text):
+    (site / where / path).parent.mkdir(parents=True, exist_ok=True)
+    (site / where / path).write_text(text)
+    g(where, "add", ".")
+    g(where, "commit", "-qm", f"{where}: {path}")
+
+
+def other_session(text):
+    g("other", "pull", "-q", "--ff-only")
+    commit("other", "index.html", text)
+    g("other", "push", "-q")
+    g("here", "fetch", "-q")
+
+
+def stage(name):
+    """What commit_folder answers for this folder: its commit, or why it stopped."""
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return ig.commit_folder(f"art/ig/{name}", name), None
+    except SystemExit as e:
+        return None, str(e.code)
+
+
+site.mkdir()
+g(".", "init", "-q", "--bare", "-b", "main", "github")
+g(".", "clone", "-q", "github", "other")
+commit("other", "index.html", "1")
+g("other", "push", "-q", "-u", "origin", "HEAD:main")
+g(".", "clone", "-q", "github", "here")
+for key, value in (("user.name", "t"), ("user.email", "t@example.test")):
+    g("here", "config", key, value)
+real, ig.REPO = ig.REPO, site / "here"
+
+other_session("2")
+(site / "here/art/ig/one").mkdir(parents=True)
+(site / "here/art/ig/one/cover.jpg").write_text("a cover")
+sha, stopped = stage("one")
+check("main behind GitHub: it asks for a pull, and does not blame unpushed work",
+      stopped and "1 commit behind" in stopped and "git pull --ff-only" in stopped and "unpushed" not in stopped, stopped)
+check("  before committing anything", g("here", "rev-list", "--count", "@{u}..HEAD") == "0", g("here", "log", "--oneline"))
+g("here", "pull", "-q", "--ff-only")
+sha, stopped = stage("one")
+check("  and after the pull the cover goes up", sha and g("github", "rev-parse", "main") == sha, stopped)
+other_session("3")
+check("a cover already on GitHub is used as it is, behind or not", stage("one") == (sha, None), stage("one"))
+
+(site / "here/art/ig/one/cover.jpg").write_text("a new cover")
+g("here", "commit", "-qam", "a cover whose push was refused")
+sha, stopped = stage("one")
+check("with a commit of its own waiting, it asks for the pull that can work", stopped and "git pull --rebase" in stopped, stopped)
+g("here", "reset", "-q", "--hard", "@{u}")
+commit("here", "launch/index.html", "a page held back")
+sha, stopped = stage("one")
+check("work held back on main still stops it, and is named", stopped and "unpushed" in stopped and "here: launch/index.html" in stopped, stopped)
+ig.REPO = real
 
 # ---------------- ad_queue.py: covers saved by the other computer ----------------
 

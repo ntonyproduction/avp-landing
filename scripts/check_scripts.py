@@ -151,7 +151,6 @@ def other_session(text):
     g("other", "pull", "-q", "--ff-only")
     commit("other", "index.html", text)
     g("other", "push", "-q")
-    g("here", "fetch", "-q")
 
 
 def stage(name):
@@ -185,6 +184,9 @@ sha, stopped = stage("one")
 check("  and after the pull the cover goes up", sha and g("github", "rev-parse", "main") == sha, stopped)
 other_session("3")
 check("a cover already on GitHub is used as it is, behind or not", stage("one") == (sha, None), stage("one"))
+(site / "github").rename(site / "away")
+check("  and with GitHub out of reach", stage("one") == (sha, None), stage("one"))
+(site / "away").rename(site / "github")
 
 (site / "here/art/ig/one/cover.jpg").write_text("a new cover")
 g("here", "commit", "-qam", "a cover whose push was refused")

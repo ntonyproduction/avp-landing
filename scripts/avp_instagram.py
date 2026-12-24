@@ -351,6 +351,8 @@ def commit_folder(rel: str, message: str) -> str:
     URLs are pinned to that commit: raw.githubusercontent caches a /main/ path for five minutes, so
     an image re-staged at the same path could reach Instagram as the old one, and a commit URL
     never changes."""
+    # @{u} is main as this computer last saw it, so ask GitHub first. If it cannot be reached, a push would say so.
+    git_ok("fetch", "-q", "origin", "main")
     # Three dots: what changed here since the two parted. Two would also list what only GitHub changed.
     held = [f for f in git("diff", "--name-only", "@{u}...HEAD").splitlines() if not f.startswith(rel + "/")]
     if held:

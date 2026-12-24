@@ -1,4 +1,5 @@
-/* Runs the site's own scripts against a small stand-in page and checks what a visitor gets.
+/* Runs the site's own scripts against a small stand-in page and checks what a visitor gets. At the end, one check of
+ * the words on the thank-you pages.
  *
  *     node scripts/check_scripts.js
  *
@@ -307,9 +308,25 @@ async function previews() {
   check("and dragging moves through it until it is let go", page.place() === "60", page.place());
 }
 
+/* ---------------- the thank-you pages: an installer the computer refuses ---------------- */
+
+// The installers are not signed, so macOS and Windows stop them the first time. A page that says to double-click one
+// has to say how to get past that.
+function installers() {
+  for (const tool of fs.readdirSync(ROOT)) {
+    const file = path.join(tool, "thanks", "index.html");
+    if (!fs.existsSync(path.join(ROOT, file))) continue;
+    const text = read(file).replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "");
+    if (!/install\.(command|cmd)/.test(text)) continue;
+    check(`${tool}/thanks: what to do when a Mac blocks the installer`, /click Done, then System Settings &gt; Privacy &amp; Security &gt; Open Anyway/.test(text));
+    check(`${tool}/thanks: and when Windows does`, /More info &gt; Run anyway/.test(text));
+  }
+}
+
 (async () => {
   await buyer();
   await previews();
+  installers();
   console.log(bad ? `${bad} failed` : "all good");
   process.exit(bad ? 1 : 0);
 })();

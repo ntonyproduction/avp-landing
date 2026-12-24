@@ -323,10 +323,22 @@ function installers() {
   }
 }
 
+/* ---------------- the thank-you pages: finding the email ---------------- */
+
+// A free tool emails its download, in French or Spanish to someone who came from a reel in that language ("Ton
+// téléchargement de ramper"). So the page names the one word every version of the title has: the tool, in lowercase.
+function emails() {
+  const free = fs.readdirSync(ROOT).filter((tool) => fs.existsSync(path.join(ROOT, tool, "thanks", "index.html")) &&
+    /\/api\/mail\/subscribe/.test(read(path.join(tool, "index.html"))));
+  const wrong = free.filter((tool) => !read(path.join(tool, "thanks", "index.html")).includes(`The email has <b>${tool}</b> in its title.`));
+  check("the thank-you pages say how to find the email, whatever language it came in", free.length === 11 && !wrong.length, [free.length, wrong]);
+}
+
 (async () => {
   await buyer();
   await previews();
   installers();
+  emails();
   console.log(bad ? `${bad} failed` : "all good");
   process.exit(bad ? 1 : 0);
 })();

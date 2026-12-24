@@ -2,9 +2,9 @@
 
     py -3 scripts/check_scripts.py
 
-Run it before pushing a change to avp_instagram.py, avp_threads.py or check_versions.py. Nothing is posted and nothing
-leaves the computer: the answers of Instagram, Threads and the Time Tracker are written here. Exits 1 and names each
-check that fails.
+Run it before pushing a change to avp_instagram.py, avp_threads.py, avp_youtube.py, ad_queue.py or check_versions.py.
+Nothing is posted and nothing leaves the computer: the answers of Instagram, Threads, YouTube and the Time Tracker are
+written here, and the queue file and git checkouts it uses are its own. Exits 1 and names each check that fails.
 """
 import argparse
 import contextlib
@@ -16,10 +16,13 @@ import runpy
 import sys
 import tempfile
 import time
+import types
 import urllib.request
+from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ad_queue as queue  # noqa: E402
 import avp_instagram as ig  # noqa: E402
 import avp_threads as threads  # noqa: E402
 
@@ -120,6 +123,66 @@ try:
 except SystemExit as e:
     failed = e.code
 check("verify still fails when the post cannot be read", bool(failed), failed)
+
+# ---------------- ad_queue.py: covers saved by the other computer ----------------
+
+# The queue file is shared through Dropbox, and each computer has its Dropbox somewhere else.
+Image = ig.Image
+dropbox = Path(folder.name) / "here" / "Dropbox"
+drawn = dropbox / "AVP Tools" / "Ramper" / "Ads" / "Covers"
+drawn.mkdir(parents=True)
+queue.dropbox_root = lambda: dropbox
+queue.QUEUE, queue.TOOLS, queue.REPO, queue.GITHUB = Path(folder.name) / "queue.json", dropbox / "none", Path(folder.name), Path(folder.name)
+queue.READY = queue.FINISHED = Path(folder.name) / "none"
+colours = dict(a=(200, 30, 30), b=(30, 200, 30), c=(240, 240, 240))
+for ad in (5, 6, 7):
+    for x, colour in colours.items():
+        Image.new("RGB", (90, 160), colour).save(drawn / f"ramper-ad{ad}{x}.jpg")
+
+
+def saved(ad, home):
+    return {"ad": ad, "youtube": {"id": f"VIDEO{ad}"}, "covers": [f"{home}\\AVP Tools\\Ramper\\Ads\\Covers\\ramper-ad{ad}{x}.jpg" for x in "abc"]}
+
+
+def thumbnail(video, token, dest):
+    Image.new("RGB", (90, 160), colours["b"]).save(dest)
+    return dest
+
+
+queue.thumbnail_9x16 = thumbnail
+sys.modules["avp_youtube"] = types.SimpleNamespace(read_creds=dict, access_token=lambda c: "t")
+other = r"C:\Users\someone-else\Dropbox"
+queue.save_queue({"ads": {"5": saved(5, dropbox), "6": saved(6, other), "8": saved(8, other), "7": saved(7, other)}})
+said = io.StringIO()
+try:
+    with contextlib.redirect_stdout(said):
+        queue.cmd_picks(None)
+    failed = None
+except Exception as e:  # noqa: BLE001
+    failed = repr(e)
+picks = {k: e.get("pick") for k, e in queue.load_queue()["ads"].items()}
+check("the picks are read whichever computer saved the covers", not failed and picks == {"5": "b", "6": "b", "7": "b", "8": None}, (failed, picks))
+check("an ad whose covers are nowhere is skipped, by name", "#8" in said.getvalue(), said.getvalue())
+
+ads = queue.load_queue()
+found = {ad: queue.describe({"number": ad, "tool": "Ramper", "title": ""}, ads, [])["covers"] for ad in (5, 6, 8)}
+check("status counts the covers this computer can open", {k: (len(v), all(p.is_file() for p in v)) for k, v in found.items()}
+      == {5: (3, True), 6: (3, True), 8: (0, True)}, found)
+
+
+def stops(img, covers):
+    if any("ad6" in str(c) for c in covers):
+        raise OSError("the disk went away")
+    return "b", [9.0, 0.0, 9.0]
+
+
+queue.save_queue({"ads": {"5": saved(5, dropbox), "6": saved(6, dropbox)}})
+real, queue.match_pick = queue.match_pick, stops
+with contextlib.suppress(OSError), contextlib.redirect_stdout(io.StringIO()):
+    queue.cmd_picks(None)
+queue.match_pick = real
+check("a pick already read is kept when a later one goes wrong", queue.load_queue()["ads"]["5"].get("pick") == "b", queue.load_queue()["ads"]["5"].get("pick"))
+del sys.modules["avp_youtube"]
 
 # ---------------- check_versions.py: the "Most downloaded" badge ----------------
 

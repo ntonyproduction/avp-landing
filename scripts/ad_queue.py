@@ -154,11 +154,19 @@ def cuts(card: dict, n: int | None, entry: dict) -> dict:
     return out
 
 
+def on_this_pc(saved: str) -> Path:
+    """A path from the queue file, as this PC has it. Both PCs share the file, and each has its Dropbox elsewhere."""
+    p = Path(saved)
+    _, under_dropbox, rest = saved.partition("\\Dropbox\\")
+    return dropbox_root() / rest if under_dropbox and not p.is_file() else p
+
+
 def covers(card: dict, n: int | None, entry: dict) -> list[Path]:
-    """The three drawn covers a, b, c, in order. Looked for in avp-landing art/covers, then the tool's Dropbox folder,
-    then the tool's repo."""
-    if entry.get("covers"):
-        return [Path(c) for c in entry["covers"]]
+    """The three drawn covers a, b, c, in order: the ones saved with the upload, if this PC has them. Otherwise looked
+    for in avp-landing art/covers, then the tool's Dropbox folder, then the tool's repo."""
+    saved = [on_this_pc(c) for c in entry.get("covers") or []]
+    if saved and all(p.is_file() for p in saved):
+        return saved
     if n is None:
         return []
     s = slug(card["tool"])
@@ -371,18 +379,23 @@ def cmd_picks(a) -> int:
         vid = (entry.get("youtube") or {}).get("id")
         if not vid or entry.get("pick") or not entry.get("covers"):
             continue
+        drawn = [on_this_pc(c) for c in entry["covers"]]
+        gone = [p for p in drawn if not p.is_file()]
+        if gone:
+            print(f"#{num}: skipped, this PC does not have {gone[0]}")
+            continue
         img = thumbnail_9x16(vid, token, work / f"{vid}.jpg")
         if not img:
             print(f"#{num}: no thumbnail yet (still processing?)")
             continue
-        pick, diffs = match_pick(img, [Path(c) for c in entry["covers"]])
+        pick, diffs = match_pick(img, drawn)
         shown = " ".join(f"{x}={d:.1f}" for x, d in zip("abc", diffs))
         if pick:
             entry["pick"] = pick
+            save_queue(q)
             print(f"#{num}: picked {pick.upper()} ({shown})")
         else:
             print(f"#{num}: no clear pick yet ({shown})")
-    save_queue(q)
     return 0
 
 

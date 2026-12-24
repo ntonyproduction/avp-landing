@@ -183,7 +183,44 @@
   .quote blockquote::before{content:"\201C"; display:block; font:700 3em/1 Georgia,"Times New Roman",serif; height:.55em; margin-bottom:6px; color:var(--brand)}
   .quote figcaption{margin-top:auto; font-size:.92rem; color:var(--ink-dim)}
   .quote figcaption b{color:var(--ink); font-weight:600}
+
+  /* Christmas: a hat on the logo and a string of lights under the header, December 1 to January 1 (Montreal days),
+     every year by itself. Decorations only: the page's colours stay the house blue. Drawn like Time Tracker's
+     (time-tracker src/components/Christmas.tsx). */
+  .xmas-hat, .xmas-lights{display:none}
+  .brand .logo{position:relative; flex:none}
+  [data-season="christmas"] header.top{position:relative}
+  [data-season="christmas"] .xmas-hat{
+    display:block; position:absolute; left:2%; top:-34%; width:62%; transform:rotate(-14deg); pointer-events:none;
+  }
+  [data-season="christmas"] .xmas-lights{
+    display:block; position:absolute; left:0; right:0; top:100%; height:26px; margin-top:-2px; pointer-events:none;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26'%3E%3Cpath d='M0 2Q40 11 80 2Q120 11 160 2' fill='none' stroke='%2334434F' stroke-width='1.5'/%3E%3Cpath d='M18 5h4v4h-4zM58 5h4v4h-4zM98 5h4v4h-4zM138 5h4v4h-4z' fill='%2334434F'/%3E%3Cellipse cx='20' cy='13' rx='3.2' ry='4.6' fill='%23E5484D'/%3E%3Cellipse cx='60' cy='13' rx='3.2' ry='4.6' fill='%23F5C451'/%3E%3Cellipse cx='100' cy='13' rx='3.2' ry='4.6' fill='%233FBF7F'/%3E%3Cellipse cx='140' cy='13' rx='3.2' ry='4.6' fill='%236FB7F0'/%3E%3C/svg%3E") repeat-x;
+  }
+  .xmas-lights i{position:absolute; inset:0; animation:xmas-glow 3.6s ease-in-out infinite}
+  .xmas-lights i:first-child{
+    background:radial-gradient(circle at 20px 13px, rgb(229 72 77 / .6), transparent 11px),
+      radial-gradient(circle at 100px 13px, rgb(63 191 127 / .6), transparent 11px);
+    background-size:160px 26px;
+  }
+  .xmas-lights i:last-child{
+    background:radial-gradient(circle at 60px 13px, rgb(245 196 81 / .6), transparent 11px),
+      radial-gradient(circle at 140px 13px, rgb(111 183 240 / .6), transparent 11px);
+    background-size:160px 26px; animation-delay:-1.8s;
+  }
+  @keyframes xmas-glow{0%,100%{opacity:.15} 50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.xmas-lights i{animation:none; opacity:.7}}
 </style>
+<script>
+  // The Christmas switch: the days are here and nowhere else.
+  (function () {
+    try {
+      var day = new Intl.DateTimeFormat("en-CA", {timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"})
+        .format(new Date()).slice(5);
+      if (day >= "12-01" || day <= "01-01") document.documentElement.setAttribute("data-season", "christmas");
+    } catch (e) {}
+  })();
+</script>
 </head>
 <body>
 <!-- LAUNCH BANNER: Tellybox's launch week (paid since 2026-10-18, launch.md). Inserted at the top of avp-landing's
@@ -234,9 +271,10 @@
 
 <header class="top">
   <div class="shell">
-    <a class="brand" href="/"><img src="art/avp-logo.png" alt="" width="160" height="147"><b>Audio <em>Vision</em> Productions</b></a>
+    <a class="brand" href="/"><span class="logo"><img src="art/avp-logo.png" alt="" width="160" height="147"><svg class="xmas-hat" viewBox="0 0 66 48" aria-hidden="true"><path d="M9 36C13 17 25 5 39 5c12 0 19 9 21 22-5-6-10-7-13-5l4 14z" fill="#D63A3F"/><path d="M39 5c12 0 19 9 21 22-5-6-10-7-13-5-1-7-4-13-8-17z" fill="#B02A31"/><rect x="4" y="33" width="52" height="12" rx="6" fill="#F6F3EC"/><circle cx="60" cy="28" r="5.5" fill="#F6F3EC"/></svg></span><b>Audio <em>Vision</em> Productions</b></a>
     <span class="chip">Editing tools</span>
   </div>
+  <div class="xmas-lights" aria-hidden="true"><i></i><i></i></div>
 </header>
 
 <main>

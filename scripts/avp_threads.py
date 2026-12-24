@@ -174,7 +174,7 @@ def cmd_post(args) -> None:
                        text=text)["id"]
         post_id = call("POST", f"{me['id']}/threads_publish", creds["token"], creation_id=cid)["id"]
         print(f"published: {post_id}")
-        show(creds["token"], post_id)
+        ig.read_back(lambda: show(creds["token"], post_id), post_id)
     finally:
         if asset:
             ig.unstage_reel(asset)
@@ -229,7 +229,7 @@ def post_carousel(args, creds: dict, me: dict, text: str) -> None:
         wait_ready(creds["token"], cid)
         post_id = call("POST", f"{me['id']}/threads_publish", creds["token"], creation_id=cid)["id"]
         print(f"published: {post_id}")
-        show(creds["token"], post_id)
+        ig.read_back(lambda: show(creds["token"], post_id), post_id)
     finally:
         for a in assets:
             ig.unstage_reel(a)

@@ -757,8 +757,19 @@ def publish(creds: dict, container: str) -> str:
     print("publishing ...")
     media = graph("POST", f"{creds['ig_user_id']}/media_publish", creation_id=container,
                   access_token=creds["page_token"])["id"]
-    show(creds, media)
+    print(f"published: {media}")
+    read_back(lambda: show(creds, media), media)
     return media
+
+
+def read_back(show_it, post_id: str) -> None:
+    """Shows a post that has just gone out. It is live whatever this read answers, so a failed read says so and carries
+    on: ending as a failure would invite a second post."""
+    try:
+        show_it()
+    except (SystemExit, Exception):  # graph() and avp_threads.call() exit on any error
+        print("it IS live, but its link could not be read back: do not post it again. "
+              f"Look at it later with:  verify {post_id}")
 
 
 def cmd_publish(args) -> None:

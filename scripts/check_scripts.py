@@ -1,0 +1,121 @@
+"""Checks the Python scripts of this folder, as check_scripts.js does for the site's own.
+
+    py -3 scripts/check_scripts.py
+
+Run it before pushing a change to avp_instagram.py, avp_threads.py or check_versions.py. Nothing is posted and nothing
+leaves the computer: the answers of Instagram, Threads and the Time Tracker are written here. Exits 1 and names each
+check that fails.
+"""
+import argparse
+import contextlib
+import io
+import os
+import sys
+import tempfile
+import time
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import avp_instagram as ig  # noqa: E402
+import avp_threads as threads  # noqa: E402
+
+bad = 0
+
+
+def check(what, ok, got):
+    global bad
+    bad += not ok
+    print(f"ok  {what}" if ok else f"FAIL  {what}: got {got!r}")
+
+
+# ---------------- avp_instagram.py, avp_threads.py: a post that is live but cannot be read back ----------------
+
+live, removed = [], []
+broken = set()          # which calls answer 500: "publish", "read"
+
+
+class Answer:
+    def __init__(self, body, code=200):
+        self.body, self.status_code, self.ok, self.text = body, code, code < 400, str(body)
+
+    def json(self):
+        return self.body
+
+
+def request(method, url, **_):
+    last = url.split("/")[-1]
+    down = Answer({"error": {"message": "Please retry your request later."}}, 500)
+    if last in ("media_publish", "threads_publish"):
+        if "publish" in broken:
+            return down
+        live.append(last)
+        return Answer({"id": "777"})
+    if last == "777":
+        return down if "read" in broken else Answer({"id": "777", "permalink": "https://example.test/post/abc"})
+    if last in ("media", "threads"):
+        return Answer({"id": "55"})
+    if last == "55":
+        return Answer({"status_code": "FINISHED", "status": "FINISHED"})
+    return Answer({"id": "1", "username": "audiovisionproductions"})
+
+
+class Net:
+    RequestException = OSError
+    request = staticmethod(request)
+
+
+ig.requests = threads.requests = Net
+ig.load = lambda: {"ig_user_id": "1", "page_token": "t", "page_id": "2"}
+threads.load = lambda: {"token": "t", "saved_at": time.time()}
+ig.stage_reel = lambda video: ("https://example.test/a.mp4", "a.mp4")
+ig.unstage_reel = removed.append
+ig.url_live = ig.probe_video = lambda _: None
+
+folder = tempfile.TemporaryDirectory()
+video = os.path.join(folder.name, "a.mp4")
+open(video, "wb").close()
+common = dict(video=video, caption="c", text="c", caption_file=None, cover=None, slug=None, trial=None, timeout=5,
+              dry_run=False, stop_before_publish=False, keep_asset=False, item=None)
+posts = (("an Instagram reel", ig.cmd_post_reel, {}),
+         ("an Instagram story", ig.cmd_post_story, {}),
+         ("a Threads video", threads.cmd_post, {}),
+         ("a Threads carousel", threads.cmd_post, {"item": [video, video]}))
+
+
+def run(post, extra, *down):
+    broken.clear()
+    broken.update(down)
+    live.clear()
+    removed.clear()
+    said = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(said):
+            post(argparse.Namespace(**{**common, **extra}))
+        return None, said.getvalue()
+    except SystemExit as e:
+        return str(e.code), said.getvalue()
+
+
+for name, post, extra in posts:
+    failed, said = run(post, extra)
+    check(f"{name} goes out and shows its link", not failed and len(live) == 1 and "example.test/post/abc" in said, (failed, said))
+
+    failed, said = run(post, extra, "read")
+    check(f"{name} that is live but cannot be read back does not end as a failure", not failed and len(live) == 1, failed)
+    check("  it says not to post it again, and its id", "do not post it again" in said and "777" in said and "retry" not in said, said)
+    check("  and the staged copy is removed", "a.mp4" in removed, removed)
+
+    failed, said = run(post, extra, "publish")
+    check(f"{name} that did not go out still ends as a failure", bool(failed) and not live, failed)
+
+broken.add("read")
+try:
+    with contextlib.redirect_stdout(io.StringIO()):
+        ig.cmd_verify(argparse.Namespace(media_id="777"))
+    failed = None
+except SystemExit as e:
+    failed = e.code
+check("verify still fails when the post cannot be read", bool(failed), failed)
+
+print(f"{bad} failed" if bad else "all good")
+sys.exit(1 if bad else 0)

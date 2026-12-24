@@ -123,6 +123,13 @@
 
 <main>
   <div class="shell">
+    <!-- Shown while the relay looks the order up, which can take seconds: they have just paid, so say it went through. -->
+    <div id="opening" hidden>
+      <p class="tag">Payment received <span class="on">&middot;</span> thank you</p>
+      <h1>Thanks for your order.</h1>
+      <p class="lede">One moment, getting it ready.</p>
+    </div>
+
     <!-- Shown when Polar sent the buyer here with their order. -->
     <div id="paid" hidden>
       <p class="tag">Payment received <span class="on">&middot;</span> thank you</p>
@@ -230,7 +237,7 @@
     history.replaceState(null, '', location.pathname + '?checkout_id=' + encodeURIComponent(id));
 
     function show(which) {
-      ['paid', 'licence', 'either'].forEach(function (p) { document.getElementById(p).hidden = p !== which; });
+      ['opening', 'paid', 'licence', 'either'].forEach(function (p) { document.getElementById(p).hidden = p !== which; });
     }
 
     // Polar makes the key a few seconds after the payment, so ask again every 3 seconds, for about a minute.
@@ -245,7 +252,9 @@
     }
 
     function land(order) {
-      if (order.kind !== 'licence' && order.kind !== 'both') {
+      // One check that gets lost while the key is being made is only a try: the licence page stays and asks again.
+      var lost = order.state === 'unknown' && tries > 0;
+      if (!lost && order.kind !== 'licence' && order.kind !== 'both') {
         // A download, as before. Without an answer, the page points at both kinds instead of guessing.
         if (order.state !== 'unknown') return show('paid');
         document.title = 'Your order · Audio Vision Productions';
@@ -311,6 +320,7 @@
       sel.addRange(range);
     }
 
+    show('opening');
     ask();
   })();
 </script>

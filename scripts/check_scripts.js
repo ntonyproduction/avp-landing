@@ -166,5 +166,67 @@ function toolPage(address) {
   check("an ordinary visit says nothing", toolPage("/flipbook/?from=tiktok").hint() === "" && toolPage().url.search === "");
 }
 
-console.log(bad ? `${bad} failed` : "all good");
-process.exit(bad ? 1 : 0);
+/* ---------------- thank-you/: the page a buyer lands on after paying ---------------- */
+
+// Opened with an order whose relay answers are `answers`, in order: an object, or null for a check that gets lost.
+function buyerPage(address, answers) {
+  const html = read("thank-you/index.html");
+  const page = { asked: 0, later: [], ids: {} };
+  for (const m of html.matchAll(/<[a-z0-9]+[^>]*\bid="([^"]+)"[^>]*>/g)) page.ids[m[1]] = element("div", { hidden: / hidden\b/.test(m[0]) });
+  const sandbox = {
+    document: { getElementById: (id) => page.ids[id], createElement: (tag) => element(tag), createTextNode: (text) => element("#text", { text }) },
+    location: new URL("https://example.test/thank-you/" + address), history: { replaceState() {} },
+    URLSearchParams, AbortController, clearTimeout() {},
+    setTimeout: (fn, ms) => { if (ms === 3000) page.later.push(fn); },
+    fetch: () => {
+      const answer = answers[page.asked++];
+      return answer === undefined ? new Promise(() => {}) : answer ? Promise.resolve({ json: () => Promise.resolve(answer) }) : Promise.reject(new Error("lost"));
+    },
+  };
+  // The blocks are the page's top level: whichever is not hidden is what the buyer reads.
+  const blocks = [...html.matchAll(/^    <div id="([^"]+)"/gm)].map((m) => m[1]);
+  page.shown = () => blocks.filter((id) => !page.ids[id].hidden).join();
+  page.answered = () => new Promise((done) => setImmediate(done));
+  page.next = () => { page.later.shift()(); return page.answered(); };
+  vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], sandbox);
+  return page;
+}
+
+async function buyer() {
+  const ORDER = "?checkout_id=00000000-0000-4000-8000-000000000000";
+  const both = (keys) => ({ state: "paid", kind: "both", product: "A tool", steps: [], keys });
+
+  let page = buyerPage("", []);
+  check("without an order, the page asks if they are looking for a download", page.shown() === "lost", page.shown());
+
+  page = buyerPage(ORDER, []);
+  check("while the order is looked up, the page is not empty", page.shown() === "opening", page.shown());
+
+  page = buyerPage(ORDER, [{ state: "paid", kind: "download", product: "A tool" }]);
+  await page.answered();
+  check("a download shows its button, alone", page.shown() === "paid", page.shown());
+
+  page = buyerPage(ORDER, [null]);
+  await page.answered();
+  check("no answer at all points at the receipt email", page.shown() === "either", page.shown());
+
+  for (const [name, lost] of [["a check that gets lost", null], ["a check the relay cannot answer", { state: "unknown" }]]) {
+    page = buyerPage(ORDER, [both([]), lost, both(["KEY-1"])]);
+    await page.answered();
+    await page.next();
+    check(`${name} leaves the licence page up`, page.shown() === "licence", page.shown());
+    if (page.later.length) await page.next();
+    check("and the key still arrives", page.shown() === "licence" && /KEY-1/.test(page.ids.keys.textContent), page.ids.keys.textContent);
+  }
+
+  page = buyerPage(ORDER, [both([])].concat(Array(30).fill(null)));
+  await page.answered();
+  while (page.later.length) await page.next();
+  check("after 20 checks, it says the key is in the receipt email", page.asked === 20 && page.shown() === "licence" && !page.ids["key-late"].hidden, [page.asked, page.shown()]);
+}
+
+(async () => {
+  await buyer();
+  console.log(bad ? `${bad} failed` : "all good");
+  process.exit(bad ? 1 : 0);
+})();

@@ -1,5 +1,5 @@
-/* Runs the site's own scripts against a small stand-in page and checks what a visitor gets. At the end, one check of
- * the words on the thank-you pages.
+/* Runs the site's own scripts against a small stand-in page and checks what a visitor gets. At the end, checks of
+ * the words on the pages.
  *
  *     node scripts/check_scripts.js
  *
@@ -511,6 +511,17 @@ function installers() {
   }
 }
 
+// Three steps whose first wording led people wrong. A page built from an older template would bring it back.
+function steps() {
+  const says = (file, words) => read(file).replace(/<[^>]+>/g, "").includes(words);
+  check("titulo/thanks: in Premiere you type in the Properties panel (2025 has no Essential Graphics panel)",
+    says("titulo/thanks/index.html", "Type in the Properties panel.") && !says("titulo/thanks/index.html", "Type in Essential Graphics"));
+  check("ramper/thanks: undo is Ramper's own (Resolve's can stop on Ramper's temporary timeline)",
+    says("ramper/thanks/index.html", "Ctrl+Z in Ramper takes it back (Cmd+Z on a Mac).") && !says("ramper/thanks/index.html", "Ctrl+Z in Resolve"));
+  check("flipbook: a preset goes on again only after the first one's effects are deleted (two would add up)",
+    says("flipbook/index.html", "delete the Flipbook effects from the second part and drag the preset onto it again.") && !says("flipbook/index.html", "second part too"));
+}
+
 /* ---------------- the thank-you pages: finding the email ---------------- */
 
 // A free tool emails its download, in French or Spanish to someone who came from a reel in that language ("Ton
@@ -532,6 +543,7 @@ function emails() {
   prices();
   versions();
   installers();
+  steps();
   emails();
   console.log(bad ? `${bad} failed` : "all good");
   process.exit(bad ? 1 : 0);

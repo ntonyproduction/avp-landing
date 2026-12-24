@@ -134,6 +134,37 @@ function toolPage(address) {
   page.links()[1].fire("click");
   check("\"no, send it as typed\" sends it", page.sent.join() === "anna@gmial.com", page.sent);
 }
+{
+  const page = toolPage();
+  page.type("anna@gmail");
+  page.press();
+  page.press();
+  check("an address with no ending is never sent (the server refuses it), and the fix is offered",
+    !page.sent.length && page.hint() === "Did you mean anna@gmail.com?", [page.sent, page.hint()]);
+  if (page.links().length) page.links()[0].fire("click");
+  check("one tap completes it and sends it", page.sent.join() === "anna@gmail.com", page.sent);
+}
+{
+  const page = toolPage();
+  page.type("anna@studio");
+  page.press();
+  page.press();
+  check("with an unknown name, it says what is missing", !page.sent.length && /missing its ending/.test(page.hint()), [page.sent, page.hint()]);
+  page.type("anna@studio.com");
+  check("the line goes away when they fix it", page.hint() === "", page.hint());
+  page.press();
+  check("and the fixed address is sent on the first press", page.sent.join() === "anna@studio.com", page.sent);
+}
+{
+  const page = toolPage("/flipbook/?email=invalid&from=tiktok");
+  check("sent back by the server, the page says so under the first form", /did not go through/.test(page.hint()) && !page.hint(1), [page.hint(), page.hint(1)]);
+  check("and scrolls to that form", page.forms[0].form.scrolledTo === true);
+  check("a reload does not say it again, and the source tag stays", page.url.search === "?from=tiktok", page.url.search);
+  page.type("anna@gmail.com");
+  page.press();
+  check("the next address goes through", page.sent.join() === "anna@gmail.com" && page.hint() === "", page.sent);
+  check("an ordinary visit says nothing", toolPage("/flipbook/?from=tiktok").hint() === "" && toolPage().url.search === "");
+}
 
 console.log(bad ? `${bad} failed` : "all good");
 process.exit(bad ? 1 : 0);

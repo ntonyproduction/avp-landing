@@ -680,7 +680,7 @@
   (function () {
     var btns = [].slice.call(document.querySelectorAll(".track .play[data-src]"));
     if (!btns.length) return;
-    var audio = new Audio(), now = null, at = new Map(), want = null;
+    var audio = new Audio(), now = null, at = new Map(), want = null, turn = 0;
     audio.preload = "none";
     function wave(b) { return b.parentNode.querySelector(".wave"); }
     function paint(b, f) {
@@ -704,7 +704,8 @@
       else if (audio.duration) audio.currentTime = f * audio.duration;
       else want = f;
       label(b, true);
-      var p = audio.play(); if (p && p.catch) p.catch(pause);
+      // Another row can take the player over before this one has loaded; the browser then refuses this play(), late.
+      var n = ++turn, p = audio.play(); if (p && p.catch) p.catch(function () { if (n === turn) pause(); });
     }
     audio.addEventListener("loadedmetadata", function () {
       if (want != null) { audio.currentTime = Math.min(want * audio.duration, audio.duration - 0.05); want = null; }

@@ -319,6 +319,52 @@ async function previews() {
   check("and dragging moves through it until it is let go", page.place() === "60", page.place());
 }
 
+// The play buttons of two rows, on a line so slow that nothing has loaded yet: a play() is still pending when the next
+// row takes the player over, and the browser then refuses it. `refuse`: the file itself cannot be played.
+function slowPreviews(refuse) {
+  const rows = ["a.mp3", "b.mp3"].map((src) => {
+    const wave = element("span", { querySelector: () => element("span") });
+    const play = element("button", { classList: { toggle(name, on) { play.lit = on; } } });
+    play.setAttribute("data-src", src);
+    play.setAttribute("aria-label", "Play " + src);
+    element("div", { querySelector: () => wave }).appendChild(play);
+    return play;
+  });
+  let audio, pending = null, src = "";
+  function drop() { if (pending) pending(new Error("AbortError")); pending = null; }
+  function FakeAudio() {
+    audio = element("audio", { paused: true, duration: NaN, currentTime: 0 });
+    Object.defineProperty(audio, "src", { get: () => src, set(value) { drop(); src = value; } });
+    audio.pause = () => { audio.paused = true; drop(); };
+    audio.play = () => {
+      audio.paused = false;
+      return refuse ? Promise.reject(new Error("NotSupportedError")) : new Promise((done, fail) => { pending = fail; });
+    };
+    return audio;
+  }
+  const script = read("tellybox/index.html").match(/ {2}\/\/ The kit's previews[\s\S]*?\n {2}\}\)\(\);\n/)[0];
+  vm.runInNewContext(script, { document: { querySelectorAll: () => rows, addEventListener() {} }, Audio: FakeAudio, Map });
+  return { rows, playing: () => (audio.paused ? "" : src), lit: () => rows.filter((r) => r.lit).map((r) => r.getAttribute("data-src")).join() };
+}
+
+async function slowLine() {
+  const settled = () => new Promise((done) => setImmediate(done));
+
+  let page = slowPreviews();
+  page.rows[0].fire("click");
+  page.rows[1].fire("click");
+  await settled();
+  check("a second track tapped before the first has loaded plays", page.playing() === "b.mp3" && page.lit() === "b.mp3", [page.playing(), page.lit()]);
+  page.rows[1].fire("click");
+  await settled();
+  check("and a tap on it still stops it", page.playing() === "" && page.lit() === "", [page.playing(), page.lit()]);
+
+  page = slowPreviews(true);
+  page.rows[0].fire("click");
+  await settled();
+  check("a track that cannot be played gets its play button back", page.playing() === "" && page.lit() === "", [page.playing(), page.lit()]);
+}
+
 /* ---------------- the tool pages: clips below the fold ---------------- */
 
 // The page's clips and the script that loads them. `reduced`: the visitor asked for less motion. `old`: a browser with no
@@ -404,6 +450,7 @@ function emails() {
 (async () => {
   await buyer();
   await previews();
+  await slowLine();
   clips();
   installers();
   emails();

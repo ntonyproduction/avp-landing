@@ -1,6 +1,13 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cropduster</title>
+<title>Cropduster: 9:16 safe zones for DaVinci Resolve and Premiere Pro</title>
+<meta name="description" content="Cropduster shows what each app's interface covers on a vertical video, and boxes the part that stays clear. Measured from real screenshots. For DaVinci Resolve and Premiere Pro. Free.">
+<meta property="og:title" content="Cropduster: 9:16 safe zones for DaVinci Resolve and Premiere Pro">
+<meta property="og:description" content="Your captions are under the like button. See what each app covers on a vertical video, and the part that stays clear. Free.">
+<meta property="og:image" content="https://audiovisionproductions.ca/art/cropduster.jpg">
+<meta property="og:url" content="https://audiovisionproductions.ca/cropduster/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -127,7 +134,8 @@
      inline so phones autoplay it; data-lazy keeps it from slowing the form above */
   .demo .shell{display:grid; grid-template-columns:1fr auto; gap:clamp(28px,5vw,72px); align-items:center}
   .demo .head{margin-bottom:0}
-  .short{position:relative; width:min(340px,100%); aspect-ratio:9/16; margin:0; border:1px solid var(--edge);
+  /* A fixed width: a percentage here, in the grid's auto column, is worked out from the clip's own width. */
+  .short{position:relative; width:340px; max-width:100%; aspect-ratio:9/16; margin:0; border:1px solid var(--edge);
     border-radius:6px; overflow:hidden; background:var(--panel)}
   .short video{display:block; width:100%; height:100%; object-fit:cover}
   .sound{
@@ -173,7 +181,7 @@
     .absent{flex:0 0 210px; border-left:none; padding-left:0; align-self:flex-start}
   }
   @media (max-width:860px){
-    .hero .shell,.close .shell,.demo .shell{grid-template-columns:1fr}
+    .hero .shell,.close .shell,.demo .shell{grid-template-columns:minmax(0,1fr)}
     .short{margin-inline:auto}
     /* on a phone the form is the point, so it comes before the render rather than
        being pushed under a screen-filling image */

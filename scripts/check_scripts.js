@@ -430,6 +430,33 @@ function playButton() {
   check("with reduced motion, a play button the page puts away is really gone", hides.length === 1 && !stays.length, [hides, stays]);
 }
 
+/* ---------------- the heads: what a shared link, a search result and a screen reader get ---------------- */
+
+function heads() {
+  const wrong = { language: [], card: [], picture: [], title: [], listed: [], clip: [] };
+  for (const tool of fs.readdirSync(ROOT).filter((name) => fs.existsSync(path.join(ROOT, name, "thanks", "index.html")))) {
+    const page = read(path.join(tool, "index.html")), thanks = read(path.join(tool, "thanks", "index.html"));
+    for (const [name, html] of [[tool, page], [tool + "/thanks", thanks]]) {
+      if (!html.startsWith('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n')) wrong.language.push(name);
+    }
+    const meta = (key) => (page.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]+)">`)) || [])[1];
+    if (!["description", "og:title", "og:description", "og:image", "og:url"].every(meta)) wrong.card.push(tool);
+    const picture = (meta("og:image") || "").replace("https://audiovisionproductions.ca/", "");
+    if (!picture || !fs.existsSync(path.join(ROOT, picture))) wrong.picture.push(tool);
+    // Tellybox's page gets its title from its builder, with its next build.
+    if (tool !== "tellybox" && page.match(/<title>([^<]*)<\/title>/)[1] !== meta("og:title")) wrong.title.push(tool);
+    if (!thanks.includes('<meta name="robots" content="noindex">')) wrong.listed.push(tool);
+    if (/\.demo \.shell\{[^}]*grid-template-columns:1fr auto/.test(page) &&
+      (/\n {2}\.short\{[^}]*width:min\(/.test(page) || /\.demo \.shell[^{}]*\{grid-template-columns:1fr\}/.test(page))) wrong.clip.push(tool);
+  }
+  check("every tool page and thank-you page starts with its doctype and says it is in English", !wrong.language.length, wrong.language);
+  check("every tool page has a picture and a sentence for a shared link", !wrong.card.length, wrong.card);
+  check("  and the picture is there", !wrong.picture.length, wrong.picture);
+  check("its title says what the tool does", !wrong.title.length, wrong.title);
+  check("the download pages stay out of search results", !wrong.listed.length, wrong.listed);
+  check("a clip beside its text has a fixed width (a percentage pushes it off its column), and a phone can still shrink it", !wrong.clip.length, wrong.clip);
+}
+
 /* ---------------- prices: what the page says before its script runs ---------------- */
 
 // A launch price ends by itself in a visitor's browser. Whatever reads the page without running its script (a link
@@ -501,6 +528,7 @@ function emails() {
   await slowLine();
   clips();
   playButton();
+  heads();
   prices();
   versions();
   installers();

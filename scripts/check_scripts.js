@@ -421,6 +421,15 @@ function clips() {
   check("an old browser gets them all at once", lazy.length && !wrong.old.length, wrong.old);
 }
 
+// With reduced motion, a page can hide the big play button and leave the video its own controls. "hidden" only works on a
+// button whose style does not say how it is laid out, unless the page says what hidden means for it.
+function playButton() {
+  const hides = fs.readdirSync(ROOT).filter((tool) => fs.existsSync(path.join(ROOT, tool, "thanks", "index.html")) &&
+    /"\.short \.demo-play"\), function \(b\) \{ b\.hidden = true; \}/.test(read(path.join(tool, "index.html"))));
+  const stays = hides.filter((tool) => !/\.demo-play\[hidden\]\{display:none\}/.test(read(path.join(tool, "index.html"))));
+  check("with reduced motion, a play button the page puts away is really gone", hides.length === 1 && !stays.length, [hides, stays]);
+}
+
 /* ---------------- the thank-you pages: an installer the computer refuses ---------------- */
 
 // The installers are not signed, so macOS and Windows stop them the first time. A page that says to double-click one
@@ -452,6 +461,7 @@ function emails() {
   await previews();
   await slowLine();
   clips();
+  playButton();
   installers();
   emails();
   console.log(bad ? `${bad} failed` : "all good");

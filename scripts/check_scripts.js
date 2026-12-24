@@ -430,6 +430,45 @@ function playButton() {
   check("with reduced motion, a play button the page puts away is really gone", hides.length === 1 && !stays.length, [hides, stays]);
 }
 
+/* ---------------- prices: what the page says before its script runs ---------------- */
+
+// A launch price ends by itself in a visitor's browser. Whatever reads the page without running its script (a link
+// reader, an assistant, the first second on a slow phone) sees the plain HTML, so once the end has passed the ended
+// price and its countdown have to go from there too.
+function prices() {
+  const over = (html) => [...html.matchAll(/data-ends="([^"]+)"/g)].every((m) => Date.parse(m[1]) < Date.now());
+  const words = (html) => html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "");
+  // Tellybox's own page gets this from its builder, with its next build.
+  for (const tool of ["sidekick", "titulo"]) {
+    const html = read(path.join(tool, "index.html"));
+    const boxes = [...html.matchAll(/<div class="offers([^"]*)" data-ends=/g)].map((m) => m[1]);
+    if (!over(html)) { console.log(`skip  ${tool}: its launch price is still on`); continue; }
+    const offers = [...html.matchAll(/data-launch="(\d+)" data-regular="(\d+)"[\s\S]*?<b class="now">\$(\d+)<\/b>/g)];
+    check(`${tool}: the page says the regular price once the launch price is over`,
+      offers.length === boxes.length && boxes.length && boxes.every((css) => / regular\b/.test(css)) && offers.every((o) => o[3] === o[2]) &&
+      !words(html).includes("$" + offers[0][1] + " launch"), [boxes, offers.map((o) => o[3])]);
+    const left = words(html).match(/[^.]*(launch price|\d+d \d\dh)[^.]*/i);
+    check("  with no countdown or launch words left", !left, left && left[0].trim().slice(-120));
+  }
+
+  const home = read("index.html");
+  const stale = [...home.matchAll(/<p class="price"[^>]*>([\s\S]*?)<\/p>/g)].map((m) => m[1]).filter((p) => /data-ends/.test(p) && over(p));
+  check("the home page's cards carry no ended price", !stale.length, stale.map((p) => p.replace(/<[^>]+>/g, "")));
+  const reminder = words(read("tellybox/thanks/index.html"));
+  check("nor does the old Tellybox reminder page", !/\$19\b/.test(reminder), (reminder.match(/.*\$19.*/) || [""])[0].trim());
+}
+
+// Every place a tool page says its own version says the same one.
+function versions() {
+  const wrong = [];
+  for (const tool of fs.readdirSync(ROOT).filter((name) => fs.existsSync(path.join(ROOT, name, "thanks", "index.html")))) {
+    const html = read(path.join(tool, "index.html"));
+    const chip = (html.match(/<span class="chip">v([\d.]+)<\/span>/) || [])[1];
+    for (const m of html.matchAll(new RegExp(`\\b${tool} (\\d+\\.\\d+)`, "gi"))) if (m[1] !== chip) wrong.push(`${m[0]} beside v${chip}`);
+  }
+  check("each tool page names one version of the tool", !wrong.length, wrong);
+}
+
 /* ---------------- the thank-you pages: an installer the computer refuses ---------------- */
 
 // The installers are not signed, so macOS and Windows stop them the first time. A page that says to double-click one
@@ -462,6 +501,8 @@ function emails() {
   await slowLine();
   clips();
   playButton();
+  prices();
+  versions();
   installers();
   emails();
   console.log(bad ? `${bad} failed` : "all good");

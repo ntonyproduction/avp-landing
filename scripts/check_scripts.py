@@ -26,6 +26,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ad_queue as queue  # noqa: E402
 import avp_instagram as ig  # noqa: E402
 import avp_threads as threads  # noqa: E402
+import avp_youtube as youtube  # noqa: E402
 
 bad = 0
 
@@ -254,6 +255,75 @@ with contextlib.suppress(OSError), contextlib.redirect_stdout(io.StringIO()):
 queue.match_pick = real
 check("a pick already read is kept when a later one goes wrong", queue.load_queue()["ads"]["5"].get("pick") == "b", queue.load_queue()["ads"]["5"].get("pick"))
 del sys.modules["avp_youtube"]
+
+# ---------------- avp_youtube.py: an upload on a bad line ----------------
+
+PART = youtube.CHUNK = 1000
+
+
+class YouTube:
+    """YouTube's side of one upload in parts. `plan` says what goes wrong and when: {number of the request: "cut" (no
+    answer, and the part did not arrive), "deaf" (it arrived, the answer is lost) or "busy" (as deaf, with a 503)}."""
+
+    def __init__(self, plan):
+        self.plan, self.asked, self.got, self.finished = plan, 0, 0, False
+
+    def post(self, url, **_):
+        answer = Answer({})
+        answer.headers = {"Location": "https://example.test/session"}
+        return answer
+
+    def put(self, url, data=b"", headers=None, **_):
+        self.asked += 1
+        wrong = self.plan.get(self.asked)
+        if wrong == "cut":
+            raise OSError("connection lost")
+        span, size = headers["Content-Range"].removeprefix("bytes ").split("/")
+        refused = self.finished and data                # the session is over: there is nothing left to send
+        if data and not refused:
+            assert int(span.split("-")[0]) == self.got, f"part from {span}, {self.got} had arrived"
+            self.got += len(data)
+            self.finished = self.got == int(size)
+        if wrong == "deaf":
+            raise OSError("timed out")
+        answer = Answer({"id": "REAL"}, 503 if wrong == "busy" else 400 if refused else 200 if self.finished else 308)
+        answer.headers = {"Range": f"bytes=0-{self.got - 1}"} if self.got else {}
+        return answer
+
+
+clip = os.path.join(folder.name, "upload.mp4")
+with open(clip, "wb") as fh:
+    fh.write(b"x" * (3 * PART))
+
+
+def upload(plan):
+    """What upload() gives back, how many times it asked YouTube, and how long it waited in all."""
+    tube, waits = YouTube(plan), []
+    youtube._requests = lambda: tube
+    real, youtube.time = youtube.time, types.SimpleNamespace(sleep=waits.append, time=time.time)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            return youtube.upload({"file": clip, "title": "t"}, "token"), tube, sum(waits)
+    except SystemExit as e:
+        return f"stopped: {e.code}", tube, sum(waits)
+    except Exception as e:  # noqa: BLE001
+        return f"crashed: {e!r}", tube, sum(waits)
+    finally:
+        youtube.time = real
+
+
+got, tube, waited = upload({})
+check("an upload in parts gives its video", got == "REAL" and tube.asked == 3 and not waited, (got, tube.asked, waited))
+got, tube, waited = upload({2: "cut", 3: "cut", 4: "cut"})
+check("a line that stays down for a few tries does not end the upload", got == "REAL", got)
+check("  and it waits between tries, a little longer each time", waited == 2 + 4 + 8, waited)
+got, tube, _ = upload({1: "cut"})
+check("a cut before anything arrived starts from the first byte", got == "REAL" and tube.got == 3 * PART, got)
+for name, how in (("lost", "deaf"), ("a passing error", "busy")):
+    got, tube, _ = upload({3: how})
+    check(f"when the answer to the last part is {name}, the finished video is not sent again", got == "REAL" and tube.asked == 4, (got, tube.asked))
+got, tube, waited = upload(dict.fromkeys(range(2, 40), "cut"))
+check("a line that never comes back ends it, after about two minutes", got.startswith("stopped: upload failed") and 60 < waited < 240, (got, waited))
 
 # ---------------- check_versions.py: the "Most downloaded" badge ----------------
 

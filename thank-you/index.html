@@ -192,7 +192,7 @@
       <p class="aside">Something not working? Email <a href="mailto:hello@audiovisionproductions.ca">hello@audiovisionproductions.ca</a> and I'll sort it out.</p>
     </div>
 
-    <!-- Shown when someone reaches this page without an order. -->
+    <!-- Shown when someone reaches this page without an order, or with one that was not paid. -->
     <div id="lost">
       <p class="tag">Downloads</p>
       <h1>Looking for your download?</h1>
@@ -237,7 +237,7 @@
     history.replaceState(null, '', location.pathname + '?checkout_id=' + encodeURIComponent(id));
 
     function show(which) {
-      ['opening', 'paid', 'licence', 'either'].forEach(function (p) { document.getElementById(p).hidden = p !== which; });
+      ['opening', 'paid', 'licence', 'either', 'lost'].forEach(function (p) { document.getElementById(p).hidden = p !== which; });
     }
 
     // Polar makes the key a few seconds after the payment, so ask again every 3 seconds, for about a minute.
@@ -252,6 +252,8 @@
     }
 
     function land(order) {
+      // The checkout was never paid, or the payment was refused: nothing here may say it was received.
+      if (order.state === 'unpaid') return show('lost');
       // One check that gets lost while the key is being made is only a try: the licence page stays and asks again.
       var lost = order.state === 'unknown' && tries > 0;
       if (!lost && order.kind !== 'licence' && order.kind !== 'both') {

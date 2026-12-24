@@ -209,6 +209,15 @@ async function buyer() {
   await page.answered();
   check("a download shows its button, alone", page.shown() === "paid", page.shown());
 
+  page = buyerPage(ORDER, [{ state: "unpaid" }]);
+  await page.answered();
+  check("an order that was never paid is not told its payment was received", page.shown() === "lost", page.shown());
+
+  page = buyerPage(ORDER, [{ ...both([]), state: "pending" }, { state: "unpaid" }]);
+  await page.answered();
+  await page.next();
+  check("nor one whose payment is refused while the key is waited for", page.shown() === "lost" && !page.later.length, page.shown());
+
   page = buyerPage(ORDER, [null]);
   await page.answered();
   check("no answer at all points at the receipt email", page.shown() === "either", page.shown());

@@ -210,7 +210,7 @@
       <p>Drop Chatterbox on the timeline, pick the platform, type the name and the comment. The card is already there, sized for your frame, no export and no import.</p>
     </div>
     <figure class="short">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
+      <video id="demo" data-lazy="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="Chatterbox making a comment card in DaVinci Resolve"></video>
       <button class="sound" type="button" id="demo-sound" aria-pressed="false">Play with sound</button>
     </figure>
@@ -220,7 +220,7 @@
 <section class="demo lang">
   <div class="shell">
     <figure class="short square">
-      <video src="languages.mp4" poster="languages.jpg" autoplay muted loop playsinline preload="metadata"
+      <video data-lazy="languages.mp4" poster="languages.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="The same Chatterbox card switching its words between English, Spanish, Portuguese, French, German, Russian, Greek, Vietnamese and Polish"></video>
     </figure>
     <div class="head">
@@ -323,6 +323,22 @@
       b.textContent = "Mute"; b.setAttribute("aria-pressed", "true");
     });
     v.addEventListener("ended", function () { v.currentTime = 0; preview(); });
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field. Links carry

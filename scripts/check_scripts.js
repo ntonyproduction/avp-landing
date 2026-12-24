@@ -28,6 +28,8 @@ function element(tag, extra) {
     fire(type, event) { (on[type] || []).forEach((fn) => fn(event || {})); },
     setAttribute(name, value) { el.attributes[name] = String(value); },
     getAttribute(name) { return name in el.attributes ? el.attributes[name] : null; },
+    hasAttribute(name) { return name in el.attributes; },
+    removeAttribute(name) { delete el.attributes[name]; },
     appendChild(child) { child.parentNode = el; el.children.push(child); return child; },
     insertBefore(child, before) {
       child.parentNode = el;
@@ -308,6 +310,62 @@ async function previews() {
   check("and dragging moves through it until it is let go", page.place() === "60", page.place());
 }
 
+/* ---------------- the tool pages: clips below the fold ---------------- */
+
+// The page's clips and the script that loads them. `reduced`: the visitor asked for less motion. `old`: a browser with no
+// IntersectionObserver.
+function clipsPage(html, { reduced, old }) {
+  const clips = [...html.matchAll(/<video ([^>]*)>/g)].map((m) => {
+    const clip = element("video");
+    for (const a of m[1].matchAll(/([a-z-]+)(?:="([^"]*)")?/g)) clip.setAttribute(a[1], a[2] || "");
+    return clip;
+  }).filter((clip) => clip.hasAttribute("data-lazy"));
+  const page = { clips, watched: new Set() };
+  const sandbox = { document: { querySelectorAll: () => clips }, matchMedia: () => ({ matches: !!reduced }) };
+  sandbox.window = sandbox;
+  if (!old) sandbox.IntersectionObserver = function (seen, options) {
+    page.margin = options.rootMargin;
+    page.meet = (clip, near) => seen([{ target: clip, isIntersecting: near }]);
+    return { observe: (clip) => page.watched.add(clip), unobserve: (clip) => page.watched.delete(clip) };
+  };
+  const script = html.match(/ {2}\/\/ The clips load only when they come near the screen[\s\S]*?\n {2}\}\)\(\);\n/);
+  if (script) vm.runInNewContext(script[0], sandbox);
+  return page;
+}
+
+function clips() {
+  const tools = fs.readdirSync(ROOT).filter((tool) => fs.existsSync(path.join(ROOT, tool, "thanks", "index.html")));
+  const eager = tools.filter((tool) => /<video [^>]*(?<![a-z-])src=/.test(read(path.join(tool, "index.html"))));
+  check("no tool page downloads its clips before anyone scrolls to them", tools.length === 13 && !eager.length, [tools.length, eager]);
+
+  const wrong = { early: [], onArrival: [], reduced: [], old: [] };
+  const lazy = tools.filter((tool) => /<video [^>]*data-lazy=/.test(read(path.join(tool, "index.html"))));
+  for (const tool of lazy) {
+    const html = read(path.join(tool, "index.html"));
+    const file = (clip) => clip.getAttribute("data-lazy");
+
+    let page = clipsPage(html, {});
+    if (page.watched.size !== page.clips.length || page.clips.some((clip) => clip.src)) wrong.early.push(tool);
+    for (const clip of page.clips) {
+      if (page.meet) page.meet(clip, false);
+      const before = clip.src;
+      if (page.meet) page.meet(clip, true);
+      if (before || clip.src !== file(clip) || page.watched.has(clip) || !clip.hasAttribute("autoplay") || clip.controls) wrong.onArrival.push(tool);
+    }
+
+    page = clipsPage(html, { reduced: true });
+    // A clip hidden from screen readers is the backdrop of a button of its own (Ramper's walkthrough): no controls.
+    if (page.clips.some((clip) => clip.hasAttribute("autoplay") || clip.src || !clip.controls !== clip.hasAttribute("aria-hidden"))) wrong.reduced.push(tool);
+
+    page = clipsPage(html, { old: true });
+    if (page.clips.some((clip) => clip.src !== file(clip))) wrong.old.push(tool);
+  }
+  check("the clips wait for the visitor", lazy.length === 10 && !wrong.early.length, [lazy.length, wrong.early]);
+  check("each one loads as it comes near, once, and plays by itself", lazy.length && !wrong.onArrival.length, wrong.onArrival);
+  check("with reduced motion none of them moves by itself, and each has controls", lazy.length && !wrong.reduced.length, wrong.reduced);
+  check("an old browser gets them all at once", lazy.length && !wrong.old.length, wrong.old);
+}
+
 /* ---------------- the thank-you pages: an installer the computer refuses ---------------- */
 
 // The installers are not signed, so macOS and Windows stop them the first time. A page that says to double-click one
@@ -337,6 +395,7 @@ function emails() {
 (async () => {
   await buyer();
   await previews();
+  clips();
   installers();
   emails();
   console.log(bad ? `${bad} failed` : "all good");

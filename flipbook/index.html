@@ -137,7 +137,7 @@
 
   /* ---------------- demo: hosted here ---------------- */
   /* demo.mp4 and demo.jpg sit next to the page in avp-landing/flipbook/. Muted, looping and inline so phones
-     autoplay it; preload=metadata keeps it from slowing the form above. It is organic ad 2 cut square
+     autoplay it; data-lazy keeps it from slowing the form above. It is organic ad 2 cut square
      (marketing/ai_video/landing_demo.py), as Shutterdrag's: two WITHOUT / WITH cards stacked are a square, so the
      heading sits ABOVE the clip and the clip gets up to 640 px, where a card is nearly a phone's width. */
   .demo .shell{display:grid; grid-template-columns:1fr; gap:clamp(20px,3vw,32px)}
@@ -247,15 +247,15 @@
     </div>
     <div class="boil">
       <figure>
-        <video src="boil-off.mp4" poster="boil-off.jpg" autoplay muted loop playsinline preload="metadata" aria-label="The drawing with Flipbook off: it does not move"></video>
+        <video data-lazy="boil-off.mp4" poster="boil-off.jpg" autoplay muted loop playsinline preload="metadata" aria-label="The drawing with Flipbook off: it does not move"></video>
         <figcaption class="tag">Off<small>A still picture.</small></figcaption>
       </figure>
       <figure>
-        <video src="boil-gentle.mp4" poster="boil-gentle.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Flipbook at Boil 1.5 and Size 100: the outline wobbles gently"></video>
+        <video data-lazy="boil-gentle.mp4" poster="boil-gentle.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Flipbook at Boil 1.5 and Size 100: the outline wobbles gently"></video>
         <figcaption class="tag">Gentle<small>Boil 1.5, Size 100.</small></figcaption>
       </figure>
       <figure>
-        <video src="boil-default.mp4" poster="boil-default.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Flipbook at its defaults, Boil 6 and Size 25: a strong, tight wobble"></video>
+        <video data-lazy="boil-default.mp4" poster="boil-default.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Flipbook at its defaults, Boil 6 and Size 25: a strong, tight wobble"></video>
         <figcaption class="tag"><span class="on">Default</span><small>Boil 6, Size 25.</small></figcaption>
       </figure>
     </div>
@@ -271,7 +271,7 @@
       <p>I use it on cartoon images, for the same reason I sometimes add camera shake to a static shot: a still picture gets boring fast, and a small effect makes it more fun to watch. Drop it on and the drawing starts to move. Every slider shows the result as you change it.</p>
     </div>
     <figure class="short">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
+      <video id="demo" data-lazy="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="A pencil drawing of a dog and a boy coming to life, without Flipbook on top and with it below"></video>
       <button class="sound" type="button" id="demo-sound" aria-pressed="false">Play with sound</button>
     </figure>
@@ -376,6 +376,22 @@
       b.textContent = "Mute"; b.setAttribute("aria-pressed", "true");
     });
     v.addEventListener("ended", function () { v.currentTime = 0; preview(); });
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field. Links carry

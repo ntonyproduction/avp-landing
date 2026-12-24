@@ -225,8 +225,91 @@ async function buyer() {
   check("after 20 checks, it says the key is in the receipt email", page.asked === 20 && page.shown() === "licence" && !page.ids["key-late"].hidden, [page.asked, page.shown()]);
 }
 
+/* ---------------- tellybox/: the kit's sound previews ---------------- */
+
+// One row of the list, its waveform 200 px wide. `refuse` says whether the phone lets sound start at that moment.
+function preview(refuse) {
+  const html = read("tellybox/index.html");
+  const page = { audio: null, css: html.match(/\.track \.wave\{[^}]*\}/)[0] };
+  const played = element("span"), wave = element("span", {
+    querySelector: () => played, setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, width: 200 }),
+  });
+  const play = element("button", { classList: { toggle(name, on) { play.on_ = on; } } });
+  play.setAttribute("data-src", "a.mp3");
+  play.setAttribute("aria-label", "Play a");
+  element("div", { querySelector: () => wave }).appendChild(play);
+  function FakeAudio() {
+    page.audio = element("audio", { paused: true, duration: NaN, currentTime: 0 });
+    page.audio.pause = () => { page.audio.paused = true; };
+    page.audio.play = () => {
+      if (refuse && refuse()) return Promise.reject(new Error("NotAllowedError"));
+      page.audio.paused = false;
+      return Promise.resolve();
+    };
+    return page.audio;
+  }
+  const script = html.match(/ {2}\/\/ The kit's previews[\s\S]*?\n {2}\}\)\(\);\n/)[0];
+  vm.runInNewContext(script, { document: { querySelectorAll: () => [play], addEventListener() {} }, Audio: FakeAudio, Map });
+  page.touch = (type, x, y) => wave.fire(type, { pointerType: "touch", pointerId: 1, clientX: x, clientY: y || 0 });
+  page.mouse = (type, x) => wave.fire(type, { pointerType: "mouse", pointerId: 1, clientX: x, clientY: 0 });
+  page.playing = () => !page.audio.paused;
+  page.place = () => wave.getAttribute("aria-valuenow");
+  return page;
+}
+
+async function previews() {
+  const settled = () => new Promise((done) => setImmediate(done));
+
+  let page = preview();
+  check("Tellybox: a finger on a waveform can scroll the page", /touch-action:pan-y/.test(page.css), page.css);
+  page.touch("pointerdown", 100, 300);
+  page.touch("pointermove", 108, 280);
+  page.touch("pointercancel", 108, 280);
+  await settled();
+  check("a swipe up over it plays nothing", !page.playing() && page.place() === null, page.place());
+
+  page = preview();
+  page.touch("pointerdown", 100, 300);
+  page.touch("pointerup", 100, 301);
+  check("a tap plays from there", page.playing() && page.place() === "50", page.place());
+
+  page = preview();
+  page.touch("pointerdown", 20, 300);
+  page.touch("pointermove", 60, 304);
+  page.touch("pointermove", 150, 304);
+  page.touch("pointerup", 150, 304);
+  check("a sideways drag still moves through it", page.playing() && page.place() === "75", page.place());
+
+  let down = true;
+  page = preview(() => down);
+  page.touch("pointerdown", 20, 300);
+  page.touch("pointermove", 60, 304);
+  await settled();
+  down = false;
+  page.touch("pointerup", 60, 304);
+  check("a phone that keeps quiet until the finger lifts plays then", page.playing() && page.place() === "30", page.place());
+
+  down = true;
+  page = preview(() => down);
+  page.touch("pointerdown", 100, 300);
+  page.touch("pointerup", 100, 300);
+  await settled();
+  down = false;
+  page.touch("click", 100, 300);
+  check("and one that waits for the whole tap plays then", page.playing() && page.place() === "50", page.place());
+
+  page = preview();
+  page.mouse("pointerdown", 50);
+  check("a mouse press plays at once", page.playing() && page.place() === "25", page.place());
+  page.mouse("pointermove", 120);
+  page.mouse("pointerup", 120);
+  page.mouse("pointermove", 10);
+  check("and dragging moves through it until it is let go", page.place() === "60", page.place());
+}
+
 (async () => {
   await buyer();
+  await previews();
   console.log(bad ? `${bad} failed` : "all good");
   process.exit(bad ? 1 : 0);
 })();

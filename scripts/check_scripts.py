@@ -9,10 +9,14 @@ check that fails.
 import argparse
 import contextlib
 import io
+import json
 import os
+import re
+import runpy
 import sys
 import tempfile
 import time
+import urllib.request
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -116,6 +120,65 @@ try:
 except SystemExit as e:
     failed = e.code
 check("verify still fails when the post cannot be read", bool(failed), failed)
+
+# ---------------- check_versions.py: the "Most downloaded" badge ----------------
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+home = open(os.path.join(HERE, "..", "index.html"), encoding="utf-8").read()
+cards = re.findall(r'<a class="card([^"]*)"[^>]*>(.*?)</a>', home, re.S)
+name_of = {body: re.search(r"<h2>([^<]+)</h2>", body).group(1) for _, body in cards}
+badge = next(name_of[body] for css, body in cards if " top" in css)
+other = next(name_of[body] for css, body in cards if " top" not in css and '<p class="price">Free</p>' in body)
+paid = next(name_of[body] for _, body in cards if '<p class="price">Free</p>' not in body)
+
+
+def versions(answer, key="a-key"):
+    """check_versions.py with the Time Tracker answering `answer`: its exit code, its lines, what it asked."""
+    asked = []
+
+    def urlopen(req, timeout=0):
+        asked.append((req.full_url, req.headers))
+        if answer is None:
+            raise OSError("no network")
+        return contextlib.nullcontext(io.StringIO(json.dumps(answer)))
+
+    real, before = urllib.request.urlopen, {k: os.environ.get(k) for k in ("TT_API_KEY", "KIT_API_KEY")}
+    urllib.request.urlopen = urlopen
+    os.environ.update({k: key for k in before})
+    said = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(said):
+            runpy.run_path(os.path.join(HERE, "check_versions.py"), run_name="__main__")
+        code = 0
+    except SystemExit as e:
+        code = e.code
+    finally:
+        urllib.request.urlopen = real
+        for k, v in before.items():
+            os.environ.pop(k) if v is None else os.environ.update({k: v})
+    return code, [line for line in said.getvalue().splitlines() if "Most downloaded" in line], asked
+
+
+def ours(**counts):
+    return {"listSource": "ours", "byTag": [[name.lower(), n] for name, n in counts.items()], "confirmed": 98765}
+
+
+code, said, asked = versions(ours(**{badge: 3000, other: 2000, paid: 9000}))
+check("the badge is judged on our own list, free tools only",
+      code == 0 and len(said) == 1 and said[0].startswith(f"ok  Most downloaded: {badge} 3,000 signups (next 2,000)"), (code, said))
+check("  one read, of the Time Tracker", len(asked) == 1 and "/api/desk/stats" in asked[0][0], [a for a, _ in asked])
+check("  and nothing else in its answer is shown", "98" not in "".join(said), said)
+
+code, said, _ = versions(ours(**{badge: 3000, other: 3001}))
+check("a free tool that passes the badged one fails the check, by name", code == 1 and other in "".join(said), (code, said))
+
+for why, answer, key in (("without a key", ours(**{badge: 1, other: 2}), ""),
+                         ("without a network", None, "a-key"),
+                         ("when the counts come from Kit", {**ours(**{badge: 1, other: 2}), "listSource": "kit"}, "a-key"),
+                         ("when the list could not be read", {"emailError": "Could not read the email list"}, "a-key")):
+    code, said, asked = versions(answer, key)
+    check(f"{why}, it says it was skipped and does not fail",
+          code == 0 and len(said) == 1 and said[0].startswith("skip") and (key or not asked), (code, said, len(asked)))
 
 print(f"{bad} failed" if bad else "all good")
 sys.exit(1 if bad else 0)

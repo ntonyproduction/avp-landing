@@ -391,12 +391,13 @@
 
 <script>
   // The grid: each tile loads and plays its clip only while on screen and pauses off it, so a phone decodes a few at
-  // a time. The held frame stays underneath and the clip fades in once it can play. Reduced motion: stills only.
+  // a time. The held frame stays underneath and the clip fades in once it can play. Reduced motion: stills until the
+  // visitor presses Play the titles.
   // Where no clip may start by itself (an iPhone in Low Power Mode), the tiles show a play sign and a tap starts one.
   (function () {
     var vids = [].slice.call(document.querySelectorAll(".title video[data-src]"));
     if (!vids.length) return;
-    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     vids.forEach(function (v) { v.addEventListener("playing", function () { v.classList.add("on"); }); });
     function play(v) {
       if (!v.src) v.src = v.getAttribute("data-src");
@@ -407,7 +408,7 @@
       var f = e.target.closest("figure.tap");
       if (f) { f.classList.remove("tap"); play(f.querySelector("video")); }
     });
-    if (!("IntersectionObserver" in window)) { vids.forEach(function (v) { play(v); }); return; }
+    if (!("IntersectionObserver" in window)) { if (!still) vids.forEach(function (v) { play(v); }); return; }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         var v = e.target;
@@ -415,7 +416,16 @@
         else if (!v.paused) v.pause();
       });
     }, {rootMargin: "100px 0px", threshold: 0.2});
-    vids.forEach(function (v) { io.observe(v); });
+    function go() { vids.forEach(function (v) { io.observe(v); }); }
+    if (!still) { go(); return; }
+    var b = document.createElement("button"), on = false;
+    b.type = "button"; b.className = "btn"; b.style.marginBottom = "20px"; b.textContent = "Play the titles";
+    b.addEventListener("click", function () {
+      on = !on;
+      b.textContent = on ? "Stop the titles" : "Play the titles";
+      if (on) go(); else { io.disconnect(); vids.forEach(function (v) { v.pause(); v.classList.remove("on"); v.parentNode.classList.remove("tap"); }); }
+    });
+    document.querySelector("#titles .titles").before(b);
   })();
 
   // All or Free only.

@@ -219,12 +219,14 @@
   @media (prefers-reduced-motion:reduce){.xmas-lights i{animation:none; opacity:.7}}
 </style>
 <script>
-  // The Christmas switch: the days are here and nowhere else.
+  // The Christmas switch: the days are here and nowhere else. The month and the day are read by name: browsers do not
+  // all write a whole date in the same order.
   (function () {
     try {
-      var day = new Intl.DateTimeFormat("en-CA", {timeZone: "America/Toronto", year: "numeric", month: "2-digit", day: "2-digit"})
-        .format(new Date()).slice(5);
-      if (day >= "12-01" || day <= "01-01") document.documentElement.setAttribute("data-season", "christmas");
+      var now = {};
+      new Intl.DateTimeFormat("en", {timeZone: "America/Toronto", month: "numeric", day: "numeric"})
+        .formatToParts(new Date()).forEach(function (part) { now[part.type] = Number(part.value); });
+      if (now.month === 12 || (now.month === 1 && now.day === 1)) document.documentElement.setAttribute("data-season", "christmas");
     } catch (e) {}
   })();
 </script>

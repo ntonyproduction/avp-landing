@@ -584,6 +584,22 @@ function source() {
     got.join(" ") === "?from=tiktok ?from=tiktok ?from=tiktok ", got);
 }
 
+// The hat and the lights. `american`: a browser that writes every date with the month first, as those of early 2023 do.
+function christmas() {
+  const lit = (when, american) => {
+    const page = element("html");
+    const Format = function (locale, how) { return new Intl.DateTimeFormat(american ? "en-US" : locale, how); };
+    vm.runInNewContext(homeScript("The Christmas switch"), {
+      document: { documentElement: page }, Intl: { DateTimeFormat: Format }, Date: function () { return new Date(when); },
+    });
+    return page.getAttribute("data-season") === "christmas";
+  };
+  // Montreal's midnight, five hours after Greenwich's in winter
+  const days = { "2026-12-01T04:59Z": false, "2026-12-01T05:01Z": true, "2026-12-25T12:00Z": true, "2027-01-02T04:59Z": true, "2027-01-02T05:01Z": false, "2027-07-15T12:00Z": false };
+  const wrong = [false, true].flatMap((american) => Object.keys(days).filter((when) => lit(when, american) !== days[when]).map((when) => when + (american ? ", month first" : "")));
+  check("the home page is dressed for Christmas from December 1 to January 1, Montreal days, in every browser", !wrong.length, wrong);
+}
+
 /* ---------------- the heads: what a shared link, a search result and a screen reader get ---------------- */
 
 function heads() {
@@ -844,6 +860,7 @@ function wires() {
   passedClips();
   playButton();
   source();
+  christmas();
   heads();
   styles();
   fonts();

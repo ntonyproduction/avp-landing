@@ -295,6 +295,13 @@ async function buyer() {
   const either = read("thank-you/index.html").match(/<div id="either"[\s\S]*?<div id="lost"/)[0];
   check("  and its button goes to Polar, not to the relay that did not answer",
     either.includes('<a class="btn" href="https://polar.sh/audio-vision-productions/portal">'), either.match(/<a class="btn"[^>]*>/));
+  const guessed = either.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "").match(/[^.\n]*\b(payment|paid|received)\b[^.\n]*/gi);
+  check("  and it does not say the payment was received: without an answer, nobody knows", !guessed, guessed);
+
+  page = buyerPage(ORDER, [null, { state: "unpaid" }]);
+  await page.answered();
+  await page.next();
+  check("  and an answer that comes later, that it was refused, is taken", page.shown() === "lost" && !page.later.length, [page.shown(), page.later.length]);
 
   page = buyerPage(ORDER, [null, { state: "unknown" }, both([]), null, both(["KEY-1"])]);
   await page.answered();

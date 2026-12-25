@@ -452,17 +452,19 @@ async function slowLine() {
 function slider() {
   const html = read("pixelito/index.html");
   const script = html.match(/ {2}\/\/ The before\/after line follows the range input[\s\S]*?\n {2}\}\)\(\);\n/)[0];
-  const drag = (pointerType, x, y) => {
+  const drag = (pointerType, x, y, mouse) => {
     const input = element("input", { value: "50" });
     const picture = element("figure", { style: { setProperty() {} }, querySelector: () => input, getBoundingClientRect: () => ({ left: 0, width: 200 }) });
     vm.runInNewContext(script, { document: { getElementById: () => picture } });
-    picture.fire("pointerdown", { pointerType, clientX: 40, clientY: 300 });
-    picture.fire("pointermove", { pointerType, clientX: 40 + x, clientY: 300 + y });
+    picture.fire("pointerdown", { pointerType, pointerId: 2, clientX: 40, clientY: 300 });
+    picture.fire("pointermove", { pointerType, pointerId: 2, clientX: 40 + x, clientY: 300 + y });
+    if (mouse) picture.fire("pointermove", { pointerType: "mouse", pointerId: 1, clientX: mouse, clientY: 300 });
     return Number(input.value);
   };
   check("Pixelito: a finger that goes sideways on the picture moves the line there", drag("touch", 80, 4) === 60, drag("touch", 80, 4));
   check("  one that goes up scrolls the page instead", drag("touch", 10, -100) === 50 && /--pos:50%; touch-action:pan-y\}/.test(html), drag("touch", 10, -100));
   check("  and a mouse is left to the slider itself", drag("mouse", 80, 4) === 50, drag("mouse", 80, 4));
+  check("  also after a finger was there, on a screen that has both", drag("touch", 80, 4, 180) === 60, drag("touch", 80, 4, 180));
 }
 
 /* ---------------- the tool pages: clips below the fold ---------------- */

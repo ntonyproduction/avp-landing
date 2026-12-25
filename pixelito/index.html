@@ -372,7 +372,7 @@
     var at = null, on = false;
     f.addEventListener("pointerdown", function (e) { at = e.pointerType === "touch" ? e : null; on = false; });
     f.addEventListener("pointermove", function (e) {
-      if (!at) return;
+      if (!at || e.pointerId !== at.pointerId) return; // only that finger: a mouse on the same screen moves too
       var dx = Math.abs(e.clientX - at.clientX), b = f.getBoundingClientRect();
       if (dx > 6 && dx > Math.abs(e.clientY - at.clientY)) on = true;
       if (on) { r.value = (e.clientX - b.left) / b.width * 100; set(); }

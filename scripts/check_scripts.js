@@ -563,6 +563,27 @@ function playButton() {
   check("with reduced motion, a play button the page puts away is really gone", hides.length && !stays.length, [hides, stays]);
 }
 
+/* ---------------- the home page ---------------- */
+
+// The part of the home page's script that starts with this comment, up to the end of its function.
+const homeScript = (comment) => read("index.html").match(new RegExp(` {2}// ${comment}[\\s\\S]*?\\n {2}\\}\\)\\(\\);\\n`))[0];
+
+// `kept`: what this tab already holds from the pages before.
+function source() {
+  const opens = (address, kept) => {
+    const card = element("a");
+    card.setAttribute("href", "flipbook/");
+    vm.runInNewContext(homeScript("Carries the visitor's"), {
+      URLSearchParams, location: new URL("https://example.test/" + address), document: { querySelectorAll: () => [card] },
+      sessionStorage: { length: Object.keys(kept).length, key: (n) => Object.keys(kept)[n], getItem: (key) => (key in kept ? kept[key] : null), setItem() {} },
+    });
+    return card.getAttribute("href").replace("flipbook/", "");
+  };
+  const got = [opens("?from=TikTok", { ramper_source: "x" }), opens("", { avp_email: "a@b.co", ramper_source: "tiktok" }), opens("", { ramper_source: "x", avp_source: "tiktok" }), opens("", { avp_email: "a@b.co" })];
+  check("the home page hands on where a visitor came from, also when they landed on a tool page first",
+    got.join(" ") === "?from=tiktok ?from=tiktok ?from=tiktok ", got);
+}
+
 /* ---------------- the heads: what a shared link, a search result and a screen reader get ---------------- */
 
 function heads() {
@@ -819,6 +840,7 @@ function wires() {
   refusedClips();
   passedClips();
   playButton();
+  source();
   heads();
   styles();
   fonts();

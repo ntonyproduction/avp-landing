@@ -453,17 +453,22 @@
   // Two ways, because each covers a gap in the other:
   //   1. sessionStorage, which the tool page already reads. It is written under the tool-specific
   //      key the Cropduster page looks for AND a shared one, so pages added later can stop
-  //      caring which tool the visitor landed on first.
+  //      caring which tool the visitor landed on first. A visitor who landed on a tool page comes
+  //      with the tag under that tool's own key (ramper_source), which is read here too.
   //   2. the link itself, which survives a tool page opened in a window that does not inherit
   //      this tab's session storage.
-  // No form lives on this page, so nothing here talks to Kit.
+  // No form lives on this page.
   (function () {
     var KEYS = ["avp_source", "cropduster_source"], tag = "";
     try {
       var q = new URLSearchParams(location.search);
       tag = (q.get("from") || q.get("utm_source") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
       if (tag) { for (var k = 0; k < KEYS.length; k++) sessionStorage.setItem(KEYS[k], tag); }
-      else { for (var j = 0; j < KEYS.length && !tag; j++) tag = sessionStorage.getItem(KEYS[j]) || ""; }
+      else {
+        tag = sessionStorage.getItem("avp_source") || "";
+        for (var j = 0; j < sessionStorage.length && !tag; j++)
+          if (/_source$/.test(sessionStorage.key(j))) tag = sessionStorage.getItem(sessionStorage.key(j)) || "";
+      }
     } catch (e) {}
     if (!tag) return;
     var links = document.querySelectorAll("a[data-keep-source]");

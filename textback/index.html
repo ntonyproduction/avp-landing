@@ -480,9 +480,9 @@
 
   // The feature clips (Tellybox's script): each one loads only when it comes near the screen and plays only while it is
   // on it, so the page costs a phone nothing it does not scroll to. With reduced motion asked for, the posters show
-  // and each clip gets controls. A clip with data-lag (the reveal strip's tiles, all one length) is put on one clock
-  // that many seconds behind it each time it starts, so the tiles land one after another, a second apart, however
-  // long each spent paused off screen.
+  // and each clip gets controls, as it does where it may not start by itself (an iPhone in Low Power Mode). A clip with
+  // data-lag (the reveal strip's tiles, all one length) is put on one clock that many seconds behind it each time it
+  // starts, so the tiles land one after another, a second apart, however long each spent paused off screen.
   (function () {
     var vids = [].slice.call(document.querySelectorAll(".loop video[data-src]"));
     if (!vids.length) return;
@@ -500,7 +500,7 @@
       }
       if (v.readyState >= 1) set(); else v.addEventListener("loadedmetadata", set, {once: true});
     }
-    function start(v) { load(v); beat(v); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+    function start(v) { load(v); beat(v); var p = v.play(); if (p && p.catch) p.catch(function (x) { if (x.name === "NotAllowedError" && !v.hasAttribute("aria-hidden")) v.controls = true; }); }
     if (still || !("IntersectionObserver" in window)) {
       vids.forEach(function (v) { load(v); v.preload = "none"; if (still) v.controls = true; else start(v); });
       return;

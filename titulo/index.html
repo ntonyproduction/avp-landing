@@ -140,6 +140,9 @@
   .title img,.title video{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
   .title video{opacity:0; transition:opacity .2s ease}
   .title video.on{opacity:1}
+  .title figure.tap{cursor:pointer}
+  .title figure.tap::after{content:""; position:absolute; right:9px; bottom:8px; border-left:11px solid #fff; border-top:7px solid transparent;
+    border-bottom:7px solid transparent; opacity:.85}
   .title p{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:8px; font-size:.92rem}
   .title p b{font-weight:700}
   .title .free{font-family:"IBM Plex Mono",monospace; font-size:10.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
@@ -389,17 +392,26 @@
 <script>
   // The grid: each tile loads and plays its clip only while on screen and pauses off it, so a phone decodes a few at
   // a time. The held frame stays underneath and the clip fades in once it can play. Reduced motion: stills only.
+  // Where no clip may start by itself (an iPhone in Low Power Mode), the tiles show a play sign and a tap starts one.
   (function () {
     var vids = [].slice.call(document.querySelectorAll(".title video[data-src]"));
     if (!vids.length) return;
     if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     vids.forEach(function (v) { v.addEventListener("playing", function () { v.classList.add("on"); }); });
-    function load(v) { if (!v.src) v.src = v.getAttribute("data-src"); }
-    if (!("IntersectionObserver" in window)) { vids.forEach(function (v) { load(v); v.play(); }); return; }
+    function play(v) {
+      if (!v.src) v.src = v.getAttribute("data-src");
+      var p = v.play();
+      if (p && p.catch) p.catch(function (x) { if (x.name === "NotAllowedError") v.parentNode.classList.add("tap"); });
+    }
+    document.querySelector("#titles .titles").addEventListener("click", function (e) {
+      var f = e.target.closest("figure.tap");
+      if (f) { f.classList.remove("tap"); play(f.querySelector("video")); }
+    });
+    if (!("IntersectionObserver" in window)) { vids.forEach(function (v) { play(v); }); return; }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (e) {
         var v = e.target;
-        if (e.isIntersecting) { load(v); var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        if (e.isIntersecting) play(v);
         else if (!v.paused) v.pause();
       });
     }, {rootMargin: "100px 0px", threshold: 0.2});

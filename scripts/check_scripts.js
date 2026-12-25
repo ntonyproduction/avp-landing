@@ -450,6 +450,15 @@ function clips() {
   check("an old browser gets them all at once", lazy.length && !wrong.old.length, wrong.old);
 }
 
+// An iPhone in Low Power Mode starts no clip by itself, and draws its own play button only on one with the autoplay
+// attribute. A page whose script starts its clips has to offer the way to play them itself.
+function refusedClips() {
+  const pages = fs.readdirSync(ROOT).filter((tool) => fs.existsSync(path.join(ROOT, tool, "thanks", "index.html")) &&
+    /querySelectorAll\("[^"]*video\[data-src\]"\)/.test(read(path.join(tool, "index.html"))));
+  const silent = pages.filter((tool) => !/\.name === "NotAllowedError"/.test(read(path.join(tool, "index.html"))));
+  check("a clip the phone refuses to start can be played with a tap", pages.length && !silent.length, [pages, silent]);
+}
+
 // With reduced motion, a page can hide the big play button and leave the video its own controls. "hidden" only works on a
 // button whose style does not say how it is laid out, unless the page says what hidden means for it.
 function playButton() {
@@ -581,6 +590,7 @@ function emails() {
   await previews();
   await slowLine();
   clips();
+  refusedClips();
   playButton();
   heads();
   prices();

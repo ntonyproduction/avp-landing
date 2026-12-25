@@ -258,8 +258,8 @@ trial before treating the route as done.
 
 **`ig-staging` is scratch space, not a release.** Do not delete the tag and do not write release
 notes on it. It should normally hold **zero** assets; an asset sitting there means a publish failed
-after the upload, and the command prints the `gh release delete-asset` line to clear it. Failures
-deliberately leave the file in place so a retry does not re-upload 65 MB.
+after the upload, and the command prints the `gh release delete-asset` line to clear it. A failure leaves
+the file in place, because Instagram may still be reading it. Another try uploads its own copy.
 
 **Where the ads actually live** is Drive, under `AVP Tools\Organic Ads\` (root CLAUDE.md, "Where the files live"), not
 this repo. Drive cannot serve the API either: a share link returns an HTML page rather than the

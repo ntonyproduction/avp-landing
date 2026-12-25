@@ -89,8 +89,11 @@ def cmd_post_reel(args) -> None:
         ig.unstage_reel(asset)
 
     extra = {"video_state": "SCHEDULED", "scheduled_publish_time": when} if when else {"video_state": "PUBLISHED"}
-    done = ig.graph("POST", f"{p['id']}/video_reels", upload_phase="finish", video_id=vid,
-                    description=text, access_token=creds["page_token"], **extra)
+    try:
+        done = ig.graph("POST", f"{p['id']}/video_reels", upload_phase="finish", video_id=vid,
+                        description=text, access_token=creds["page_token"], **extra)
+    except (SystemExit, Exception) as e:  # graph() exits on any error
+        lost_answer(creds, vid, e)
     if not done.get("success"):
         sys.exit(f"finish did not succeed: {done}")
     print(f"{'scheduled for ' + args.at if when else 'published'}: video {vid}")
@@ -121,11 +124,21 @@ def cmd_post_story(args) -> None:
         wait_uploaded(creds, vid)
     finally:
         ig.unstage_reel(asset)
-    done = ig.graph("POST", f"{p['id']}/video_stories", upload_phase="finish", video_id=vid,
-                    access_token=creds["page_token"])
+    try:
+        done = ig.graph("POST", f"{p['id']}/video_stories", upload_phase="finish", video_id=vid,
+                        access_token=creds["page_token"])
+    except (SystemExit, Exception) as e:
+        lost_answer(creds, vid, e)
     if not done.get("success"):
         sys.exit(f"finish did not succeed: {done}")
     print(f"story published: video {vid}, post {done.get('post_id')}")
+
+
+def lost_answer(creds: dict, vid: str, error) -> None:
+    """The call that puts it up failed or was never answered. It can be up all the same: show what the Page has."""
+    show(creds, vid)
+    sys.exit(f"{error}\npublished=True above means it is live, and a scheduled= date that it will be. "
+             "Look at the Page before posting it again.")
 
 
 def show(creds: dict, vid: str) -> None:
@@ -134,7 +147,8 @@ def show(creds: dict, vid: str) -> None:
     link = v.get("permalink_url", "")
     if link.startswith("/"):
         link = "https://www.facebook.com" + link
-    print(f"  {link}  published={v.get('published')}  status={(v.get('status') or {}).get('video_status')}")
+    when = f"  scheduled={v['scheduled_publish_time']}" if v.get("scheduled_publish_time") else ""
+    print(f"  {link}  published={v.get('published')}{when}  status={(v.get('status') or {}).get('video_status')}")
 
 
 def cmd_verify(args) -> None:

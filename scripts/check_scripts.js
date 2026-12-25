@@ -631,8 +631,7 @@ function heads() {
     if (!["description", "og:title", "og:description", "og:image", "og:url", "twitter:card"].every(meta)) wrong.card.push(tool);
     const picture = (meta("og:image") || "").replace("https://audiovisionproductions.ca/", "");
     if (!picture || !fs.existsSync(path.join(ROOT, picture))) wrong.picture.push(tool);
-    // Tellybox's page gets its title from its builder, with its next build.
-    if (tool !== "tellybox" && page.match(/<title>([^<]*)<\/title>/)[1] !== meta("og:title")) wrong.title.push(tool);
+    if (page.match(/<title>([^<]*)<\/title>/)[1] !== meta("og:title")) wrong.title.push(tool);
     if (!thanks.includes('<meta name="robots" content="noindex">')) wrong.listed.push(tool);
     if (/\.demo \.shell\{[^}]*grid-template-columns:1fr auto/.test(page) &&
       (/\n {2}\.short\{[^}]*width:min\(/.test(page) || /\.demo \.shell[^{}]*\{grid-template-columns:1fr\}/.test(page))) wrong.clip.push(tool);

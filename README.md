@@ -84,7 +84,8 @@ it; a new tool's template copies it.
 
 Since 2026-12-25 it also sends the form itself and opens `/<tool>/thanks/` whatever the server answered, after 4 seconds
 at the most. When the browser posted the form, a server that was away, or that refused the form, left the visitor on a
-bare error page without the tool.
+bare error page without the tool. When the form cannot leave at all (no line, or something blocks it), the page stays,
+says so and links to `/<tool>/thanks/`, which speaks of an email that would not come.
 
 
 **Which editor: every thank-you page loads `/editor.js`** (added 2026-11-04). `email-check.js` keeps the

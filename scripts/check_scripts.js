@@ -51,18 +51,18 @@ function element(tag, extra) {
 const SOURCE = read("email-check.js");
 
 // A tool page with its two forms, opened at `address`. With an `answer` (what the server gives back) the browser can
-// fetch: page.went is where the visitor is taken, and page.wait() lets the time run out.
+// fetch: page.went is where the visitor is taken, page.wait() lets the time run out, and page.back() is the way back.
 function toolPage(address, answer) {
   let now = 1000;
   const page = { sent: [], forms: [], tab: {}, url: new URL("https://example.test" + (address || "/flipbook/")) };
   for (let i = 0; i < 2; i++) {
-    const box = element("div"), input = element("input", { value: "" });
+    const box = element("div"), input = element("input", { value: "" }), button = element("button", { text: "Send the download" });
     const form = box.appendChild(element("form", {
-      querySelector: () => input,
+      querySelector: (what) => (what === "button" ? button : input),
       submit() { page.sent.push(input.value); },
     }));
     box.appendChild(element("p", { text: "Unsubscribe from any email." }));
-    page.forms.push({ box, form, input });
+    page.forms.push({ box, form, input, button });
   }
   const store = { setItem: (k, v) => { page.tab[k] = v; }, removeItem: (k) => { delete page.tab[k]; }, getItem: (k) => page.tab[k] || null };
   const FakeDate = { now: () => now };
@@ -77,11 +77,14 @@ function toolPage(address, answer) {
     sessionStorage: store, URLSearchParams, Date: FakeDate,
   };
   if (answer) {
-    const later = [];
+    const later = new Map(), shown = [];
+    let timers = 0;
     page.went = [];
-    page.wait = () => later.splice(0).forEach((fn) => fn());
+    page.wait = () => { const due = [...later.values()]; later.clear(); due.forEach((fn) => fn()); };
+    page.back = () => shown.forEach((fn) => fn({ persisted: true }));
     Object.assign(sandbox, {
-      URL, addEventListener() {}, setTimeout: (fn) => later.push(fn),
+      URL, addEventListener: (type, fn) => shown.push(fn),
+      setTimeout: (fn) => { later.set(++timers, fn); return timers; }, clearTimeout: (id) => later.delete(id),
       FormData: function () { return [["email_address", page.forms[0].input.value]]; },
       fetch: (to, o) => { page.sent.push(new URLSearchParams(o.body).get("email_address")); return answer(); },
       location: { search: page.url.search, set href(to) { page.went.push(to); } },
@@ -183,19 +186,49 @@ function toolPage(address, answer) {
 }
 
 // The server can be away for a moment, or refuse the form. The visitor still gets the tool, and two quick presses send
-// one form.
+// one form. When the form cannot leave at all, the page stays: the download page speaks of an email that would not come.
 async function refused() {
-  const server = { answers: () => Promise.resolve({}), "is down": () => Promise.reject(new Error("down")), "never answers": () => new Promise(() => {}) };
-  for (const name of Object.keys(server)) {
-    const page = toolPage("/flipbook/", server[name]);
+  const settled = () => new Promise((done) => setImmediate(done));
+  const lost = "That did not go through. Press again, or open the download page.";
+  const now = (page) => [page.hint(), page.forms[0].button.textContent, page.went.length, page.sent.length].join(" | ");
+  const start = async (answer) => {
+    const page = toolPage("/flipbook/", answer);
     page.type("anna@gmail.com");
     page.press();
     page.press(300);
-    await new Promise((done) => setImmediate(done));
+    await settled();
+    return page;
+  };
+  let drop, line = false;
+  const server = { answers: () => Promise.resolve({}), "never answers": () => new Promise((done, no) => { drop = no; }) };
+  for (const name of Object.keys(server)) {
+    const page = await start(server[name]);
     if (name === "never answers") page.wait();
     check(`when the server ${name}, the form is sent once and the download page opens`,
       page.sent.join() === "anna@gmail.com" && page.went.join() === "/flipbook/thanks/", [page.sent, page.went]);
+    if (name === "never answers") {
+      drop(new Error("the page is changing"));
+      await settled();
+      check("  and a browser that drops the form as the page changes says nothing", now(page) === " | Sending... | 1 | 1", now(page));
+    }
+    page.back();
+    page.wait();
+    check("  and Back shows the page as it was", now(page) === " | Send the download | 1 | 1", now(page));
   }
+
+  let page = await start(() => (line ? Promise.resolve({}) : Promise.reject(new Error("no line"))));
+  page.wait();
+  check("when the form cannot leave, the page stays and says so, with the download page one tap away",
+    now(page) === lost + " | Send the download | 0 | 1" && page.forms[0].box.children[1].children[1].href === "/flipbook/thanks/", now(page));
+  line = true;
+  page.press();
+  check("  and the next press takes that line away and sends it", now(page) === " | Sending... | 0 | 2", now(page));
+  await settled();
+  check("  and opens the download page", page.went.join() === "/flipbook/thanks/", page.went);
+
+  page = await start(server.answers);
+  page.wait();
+  check("when an app's browser stays here because the next page does not load, the button comes back", now(page) === lost + " | Send the download | 1 | 1", now(page));
 }
 
 /* ---------------- thank-you/: the page a buyer lands on after paying ---------------- */

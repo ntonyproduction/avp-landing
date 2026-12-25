@@ -82,20 +82,34 @@
 
   /* Sends the form, then opens the download page whatever the server answered. A browser that posts the form itself is
    * left on a bare error page when the server is away or refuses the form, and never gets to the tool. The page waits 4
-   * seconds at the most, and a second press meanwhile does nothing. */
-  function send(form) {
+   * seconds at the most, and a second press meanwhile does nothing.
+   * When the form cannot leave at all (no line, or something blocks it), this page stays and says so: the download page
+   * speaks of an email, and none would come. */
+  function send(form, say) {
     if (form.sending) return;
-    var button = form.querySelector("button"), words = button.textContent, gone = false, page;
-    function open() { if (!gone) { gone = true; location.href = page; } }
+    var button = form.querySelector("button"), words = button.textContent, gone = false, page, still;
+    function ready() { clearTimeout(still); form.sending = false; button.textContent = words; }
+    function stay() {
+      var link = document.createElement("a");
+      link.href = page;
+      link.textContent = "open the download page";
+      link.style.color = "inherit";
+      ready();
+      say(["That did not go through. Press again, or ", link, "."]);
+    }
+    // An app's own browser can stay on this page when the next one does not load. After 8 seconds the button comes back.
+    function open() { if (!gone) { gone = true; location.href = page; still = setTimeout(stay, 8000); } }
+    // A browser may drop the form's answer as the page changes. That is no failure.
+    function lost() { if (!gone) { gone = true; stay(); } }
     try {
       page = "/" + new URL(form.action).searchParams.get("tool") + "/thanks/";
-      fetch(form.action, { method: "POST", mode: "no-cors", keepalive: true, body: new URLSearchParams(new FormData(form)) }).then(open, open);
+      fetch(form.action, { method: "POST", mode: "no-cors", keepalive: true, body: new URLSearchParams(new FormData(form)) }).then(open, lost);
     } catch (e) { return form.submit(); } // a browser too old for this posts it itself, as before
     form.sending = true;
     button.textContent = "Sending...";
     setTimeout(open, 4000);
     // Back from the download page can show this one just as it was left.
-    window.addEventListener("pageshow", function (e) { if (e.persisted) { form.sending = false; button.textContent = words; } });
+    window.addEventListener("pageshow", function (e) { if (e.persisted) ready(); });
   }
 
   var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"], form[action*="/api/mail/subscribe"]');
@@ -122,12 +136,12 @@
       remember(typed);
       e.preventDefault();
       // The second press sends it as typed. A double tap is still the first press: nobody has read the line yet.
-      if (whole && (!fix || (typed === asked && Date.now() - askedAt > 1000))) return send(form);
+      if (whole && (!fix || (typed === asked && Date.now() - askedAt > 1000))) { clear(); return send(form, say); }
       if (typed !== asked) { asked = typed; askedAt = Date.now(); }
       if (!fix) return say(["That address is missing its ending, like .com or .ca."]);
       var yes = linkButton(fix), no = linkButton("no, send it as typed");
-      yes.addEventListener("click", function () { input.value = fix; remember(fix); clear(); send(form); });
-      no.addEventListener("click", function () { clear(); send(form); });
+      yes.addEventListener("click", function () { input.value = fix; remember(fix); clear(); send(form, say); });
+      no.addEventListener("click", function () { clear(); send(form, say); });
       say(whole ? ["Did you mean ", yes, "? Or ", no, "."] : ["Did you mean ", yes, "?"]);
     });
     // Sent back by the server, which refused the address. Said once: the mark comes off the page's address, so a

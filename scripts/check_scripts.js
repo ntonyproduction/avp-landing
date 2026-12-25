@@ -609,6 +609,13 @@ function styles() {
   const boxes = { "titulo/index.html": ".title figure", "pixelito/index.html": ".compare" };
   const flat = Object.keys(boxes).filter((file) => !read(file).includes(`\n  @supports not (aspect-ratio:1){${boxes[file]}{height:0; padding-bottom:56.25%}}\n`));
   check("Titulo's titles and Pixelito's comparison have a height in Safari 14", !flat.length, flat);
+  // Half a rule left behind takes the rule after it down with it.
+  const broken = pages.concat(asks, "index.html").filter((file) => [...read(file).matchAll(/<style>([\s\S]*?)<\/style>/g)].some((m) => {
+    let open = 0;
+    const css = m[1].replace(/\/\*[\s\S]*?\*\/|"[^"]*"|url\([^)]*\)/g, "");
+    return [...css].some((c) => (open += c === "{" ? 1 : c === "}" ? -1 : 0) < 0 || (c === ";" && !open)) || open;
+  }));
+  check("no page has half a rule left in its styles", !broken.length, broken);
 }
 
 /* ---------------- the fonts: inside each page, not at Google ---------------- */

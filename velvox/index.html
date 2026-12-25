@@ -142,7 +142,7 @@
   .short video,.short img{display:block; width:100%; height:100%; object-fit:cover}
   /* the sound key sits on the clip, as on Tellybox's walkthrough: the muted loop is the preview, a click anywhere on
      it plays it from the top with sound, and the key steps aside until it ends or is clicked again */
-  .short:has(.demo-play){cursor:pointer}
+  .short:has(.demo-play:not([hidden])){cursor:pointer}
   /* the two drafts' labels (only while both are on the page) */
   .demos .version{width:min(960px,100%); margin:0 auto 10px}
   .demos .short + .version{margin-top:36px}
@@ -247,10 +247,6 @@
   }
   .spec dd small{display:block; font-family:Montserrat,sans-serif; font-weight:400;
     font-size:.8rem; color:var(--ink-faint); letter-spacing:0; margin-top:4px}
-
-  /* ---------------- install: three steps ---------------- */
-    padding:20px 22px}
-    font-family:"IBM Plex Mono",monospace; font-size:.82rem; font-weight:600; color:var(--brand); letter-spacing:.06em}
 
   /* ---------------- questions ---------------- */
 

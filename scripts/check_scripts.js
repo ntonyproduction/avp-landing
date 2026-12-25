@@ -600,6 +600,14 @@ function christmas() {
   check("the home page is dressed for Christmas from December 1 to January 1, Montreal days, in every browser", !wrong.length, wrong);
 }
 
+// The bio links land here. The cards' pictures are 2.5 MB, and most visitors tap one of the first. At a launch the new card
+// goes on top without "lazy", so up to six may load at once before this complains.
+function pictures() {
+  const cards = [...read("index.html").matchAll(/<div class="shot"><img ([^>]*)>/g)].map((m) => m[1]);
+  const eager = cards.slice(6).filter((card) => !card.includes('loading="lazy"')).map((card) => card.match(/src="([^"]*)"/)[1]);
+  check("the home page fetches the pictures further down only when a visitor gets near them", cards.length > 6 && !eager.length, eager);
+}
+
 /* ---------------- the heads: what a shared link, a search result and a screen reader get ---------------- */
 
 function heads() {
@@ -861,6 +869,7 @@ function wires() {
   playButton();
   source();
   christmas();
+  pictures();
   heads();
   styles();
   fonts();

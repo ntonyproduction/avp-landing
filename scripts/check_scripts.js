@@ -529,6 +529,29 @@ function styles() {
   check("a long word or address breaks on a narrow phone", !cut.length, cut);
 }
 
+/* ---------------- the fonts: inside each page, not at Google ---------------- */
+
+// A page that asks Google for its letters is blank until Google answers, and its button jumps when they arrive. A tool page
+// built from an older template, or a new page, would bring that back. clipping/ is old and nothing links to it.
+function fonts() {
+  const pages = {};
+  (function look(folder) {
+    for (const entry of fs.readdirSync(path.join(ROOT, folder), { withFileTypes: true })) {
+      const name = path.posix.join(folder, entry.name);
+      if (!entry.isDirectory()) { if (name.endsWith(".html")) pages[name] = read(name); }
+      else if (!name.startsWith(".") && !["art", "clipping", "scripts"].includes(name)) look(name);
+    }
+  })("");
+  const lines = (name) => (pages[name].match(/<style>\n\/\* The page's fonts[^<]*<\/style><script data-fonts>[^<]*<\/script>\n/) || [""])[0];
+  const names = Object.keys(pages), ours = lines("index.html");
+  const google = names.filter((name) => /fonts\.(googleapis|gstatic)\.com/.test(pages[name]));
+  check("no page waits for Google's fonts", !google.length, google);
+  const without = names.filter((name) => pages[name].includes("Montserrat") && lines(name) !== ours);
+  check("  each has them inside, the same lines on every page", ours && !without.length, without);
+  const files = [...ours.matchAll(/url\((\/fonts\/[^)]+)\)/g)].map((m) => m[1]);
+  check("  and the other alphabets are in fonts/", files.length && files.every((file) => fs.existsSync(path.join(ROOT, file))), files);
+}
+
 /* ---------------- prices: what the page says before its script runs ---------------- */
 
 // A launch price ends by itself in a visitor's browser. Whatever reads the page without running its script (a link
@@ -648,6 +671,7 @@ function emails() {
   playButton();
   heads();
   styles();
+  fonts();
   prices();
   editors();
   versions();

@@ -46,6 +46,7 @@ guessable URL with nothing checking who is asking.
 | `pixelito/demo.mp4`, `demo.jpg` | Pixelito's silent looping demo, 4:5 (1080×1350), cropped from the Resolve master by the Pixelito repo's `web/make_demo.py`, and its poster. |
 | `px/yt/`, `px/tt/` | The same short links for Pixelito. |
 | `vx/yt/`, `vx/tt/` | The same short links for Velvox. |
+| `fonts/` | Montserrat's other alphabets (extended Latin, Cyrillic, Vietnamese). A page fetches one only when it uses it. The everyday letters are inside each page, see "The fonts are inside every page" below. |
 | `thank-you/index.html` | Where Polar sends a buyer after paying for **any** paid tool. It names no tool, so it can sit in this public repo before a paid tool is announced. It reads `checkout_id` from its URL and points **Get your download** at the relay in the `time-tracker` repo (`DOWNLOAD_ROUTE` in its script), which checks the payment and opens the buyer's Polar download page. It first asks the relay's order route (`ORDER_ROUTE`) what was bought. A download keeps the **Get your download** button. A licence key (Cardwheel Pro) is shown on the page with a Copy button and the steps to unlock; the relay sends each product's steps, so the page still names no tool. If the relay cannot read the order (for example a sandbox checkout while Railway is on production), the page says the receipt email and the Polar page have the download or the key. It strips the session token Polar appends from the address bar. Without a `checkout_id` it shows where to find the receipt. Written by hand, here. |
 | `clipping/` | The old clipping-service page, kept after the tools hub took over the root. Nothing links to it; it is reachable only by its URL. |
 | `scripts/avp_instagram.py` | Posts to @audiovisionproductions from the command line: `post` for an image or carousel, `post-reel` for a video (with `--cover` for its cover image). See below. |
@@ -103,6 +104,13 @@ tool's thank-you page.
 
 Every accent on these pages is the house blue. No gold, orange or yellow. On every page, the hub
 included, the logo top left is a link to `/`.
+
+**The fonts are inside every page** (2026-12-25). Montserrat and IBM Plex Mono are in the first `<style>` of the page,
+and the `<script data-fonts>` behind it starts them. When they came from Google, a phone stayed blank about 0.8 seconds
+longer and the button jumped once the letters arrived. A new page (a `404.html`, say) takes those lines whole from
+`terms/index.html`; a tool's pages get them from its two `web/` templates. Change them on every page in the same push, and
+leave `data-fonts` on the tag. Both fonts are under the SIL Open Font License, which the lines name.
+`scripts/check_scripts.js` fails when a page asks Google for them again.
 
 **Demo videos.** Each product page shows a short demo next to its signup form: `demo.mp4` loops
 muted as a preview (browsers only autoplay silent video), and **Play with sound** restarts it from

@@ -229,6 +229,13 @@ async function refused() {
   page = await start(server.answers);
   page.wait();
   check("when an app's browser stays here because the next page does not load, the button comes back", now(page) === lost + " | Send the download | 1 | 1", now(page));
+
+  page = toolPage("/flipbook/", server.answers);
+  page.forms[0].form.action = "https://app.kit.com/forms/1/subscriptions";
+  page.type("anna@gmail.com");
+  page.press();
+  await settled();
+  check("a form whose address names no tool is posted by the browser, and no page of ours is guessed", !page.went.length && page.sent.join() === "anna@gmail.com", [page.sent, page.went]);
 }
 
 /* ---------------- thank-you/: the page a buyer lands on after paying ---------------- */

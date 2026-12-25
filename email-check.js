@@ -1,7 +1,6 @@
-/* Catches the common typos in an email address before the signup form posts it (Kit's, or
- * time-tracker's /api/mail/subscribe for a tool that has left Kit).
+/* Catches the common typos in an email address before a tool page's sign-up form is sent.
  *
- * Kit cannot reach a mistyped address, so the download email never arrives and the person thinks the
+ * No email reaches a mistyped address, so the download never arrives and the person thinks the
  * page is broken (2026-09-29: an address ending ".comrm" bounced). This only suggests: the first submit
  * of a likely typo shows "Did you mean ...?", one click fixes and sends it, and submitting again sends
  * the address as typed. The one address it stops is one with no ending (anna@gmail): the server refuses those,
@@ -9,7 +8,7 @@
  *
  * It also sends the form, and opens the download page itself (send, below), so the visitor gets the tool even when
  * the server cannot answer.
- * Every page with a Kit form loads it: <script src="/email-check.js" defer>.
+ * Every page with a sign-up form loads it: <script src="/email-check.js" defer>.
  */
 (function () {
   // Real domains, never "corrected". Montreal-heavy list, so the .ca and .fr providers are here too.
@@ -102,7 +101,9 @@
     // A browser may drop the form's answer as the page changes. That is no failure.
     function lost() { if (!gone) { gone = true; stay(); } }
     try {
-      page = "/" + new URL(form.action).searchParams.get("tool") + "/thanks/";
+      var tool = new URL(form.action).searchParams.get("tool");
+      if (!tool) return form.submit(); // another list's form: which page comes next is that list's to say
+      page = "/" + tool + "/thanks/";
       fetch(form.action, { method: "POST", mode: "no-cors", keepalive: true, body: new URLSearchParams(new FormData(form)) }).then(open, lost);
     } catch (e) { return form.submit(); } // a browser too old for this posts it itself, as before
     form.sending = true;

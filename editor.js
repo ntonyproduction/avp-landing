@@ -3,7 +3,7 @@
  *
  * email-check.js keeps the address the visitor sent in sessionStorage ("avp_email"); without it (an
  * update link, another tab) this shows nothing. A tap posts {email, editor} to the time-tracker,
- * which fills Kit's "Editor" field only when it is blank (time-tracker README, "Editor Field").
+ * which keeps the first answer of each person (time-tracker README, "Editor Field").
  * The page thanks them whatever the answer, and asks once per signup.
  * Every thank-you page loads it: <script src="/editor.js" defer></script>.
  */

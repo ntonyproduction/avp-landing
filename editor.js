@@ -7,6 +7,14 @@
  * The page thanks them whatever the answer, and asks once per signup.
  * Every thank-you page loads it: <script src="/editor.js" defer></script>.
  */
+
+// First, on a phone: the files are for a computer, and an app's own browser may refuse one without a word. Point at the email.
+(function () {
+  var lede = document.querySelector("main .lede"), ua = navigator.userAgent;
+  if (lede && document.querySelector("main .get a[download]") && (/Android|iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)))
+    lede.insertAdjacentHTML("beforeend", " <b>On your phone? Open that email on your computer.</b>");
+})();
+
 (function () {
   var URL_SAVE = "https://time-tracker-production-0a32.up.railway.app/api/kit/editor";
   var CHOICES = [["resolve", "Resolve"], ["premiere", "Premiere"], ["final cut", "Final Cut"], ["after effects", "After Effects"], ["capcut", "CapCut"], ["other", "Something else"]];

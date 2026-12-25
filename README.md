@@ -90,7 +90,8 @@ address that was sent in sessionStorage (`avp_email`); on the thank-you page `ed
 editor are you on?" with six buttons (After Effects since 2026-12-22) and posts the pick to the time-tracker (`/api/kit/editor`), which
 fills Kit's Editor field only when it is blank. No stored address (an update link, another tab): no box.
 The tag is the last line of each tool's `web/thanks.template.html`, so a new tool's template copies it.
-`/editor/` is where the same question's links in welcome email 1 land.
+`/editor/` is where the same question's links in welcome email 1 land. On a phone the same script adds one line to the
+page's first paragraph (2026-12-25): the files are for a computer, so open that email there.
 
 **The thank-you page carries the download itself.** Delivery used to depend entirely on Kit's
 confirmation email, so anyone whose email landed in spam, or who simply never clicked, gave up their

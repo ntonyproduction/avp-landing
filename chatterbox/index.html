@@ -172,6 +172,8 @@
     .features{grid-template-columns:minmax(0,1fr)}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+  /* A long word or address breaks rather than run off a narrow phone (large text, or the page translated). */
+  h1{overflow-wrap:anywhere}
 </style>
 
 <header class="top">

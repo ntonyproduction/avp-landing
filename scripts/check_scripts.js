@@ -795,6 +795,27 @@ function steps() {
   check("  and Ramper's own page says the same", says("ramper/index.html", "Ctrl+Z in Ramper") && !says("ramper/index.html", "Ctrl+Z in Resolve"));
   check("flipbook: a preset goes on again only after the first one's effects are deleted (two would add up)",
     says("flipbook/index.html", "delete the Flipbook effects from the second part and drag the preset onto it again.") && !says("flipbook/index.html", "second part too"));
+
+  // Said until 2026-12-25, and not what the tool does. A page built again from a tool's older template brings them back.
+  const untrue = {
+    "pixelito/thanks": ["drop it on a clip with movement in it and press play"],
+    "velvox/thanks": ["where to scan"],
+    "velvox": ["nine stages, in this order"],
+    "ramper/thanks": ["(M in Resolve) and"],
+    "ramper": ["how slow your footage can go before it starts to smear"],
+    "titulo": ["Type in three boxes", "Type three lines"],
+    "textback/thanks": ["Resolve Studio, to place it"],
+    "paperboy": ["the clip lands on your timeline with its sound"],
+    "sidekick": ["Draw the box and that is exactly what fills the screen"],
+    "trawler/thanks": ["to pick your section and press HAUL"],
+    "trawler": ["Trawler 1.2, as it opens"],
+  };
+  const again = [];
+  for (const page of Object.keys(untrue)) {
+    const raw = read(page + "/index.html"), plain = raw.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+    for (const words of untrue[page]) if (raw.includes(words) || plain.includes(words)) again.push(`${page}: ${words}`);
+  }
+  check("no page says again what was put right on it", !again.length, again);
 }
 
 /* ---------------- the thank-you pages: opened on a phone ---------------- */

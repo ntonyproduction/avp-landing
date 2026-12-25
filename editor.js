@@ -8,11 +8,12 @@
  * Every thank-you page loads it: <script src="/editor.js" defer></script>.
  */
 
-// First, on a phone: the files are for a computer, and an app's own browser may refuse one without a word. Point at the email.
+// First, on a phone: the files are for a computer, and an app's own browser may refuse one without a word. Point at the
+// email, and at this page too: the page opens whatever the server did with the form, so the email may not have gone.
 (function () {
   var lede = document.querySelector("main .lede"), ua = navigator.userAgent;
   if (lede && document.querySelector("main .get a[download]") && (/Android|iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)))
-    lede.insertAdjacentHTML("beforeend", " <b>On your phone? Open that email on your computer.</b>");
+    lede.insertAdjacentHTML("beforeend", " <b>On your phone? Open that email, or this page, on your computer.</b>");
 })();
 
 (function () {

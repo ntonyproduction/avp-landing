@@ -741,7 +741,8 @@ function phones() {
     return words.trim();
   };
   const phone = ["Mozilla/5.0 (Linux; Android 14; Pixel 8)", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Instagram", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"].map((ua) => added(ua, 5, true));
-  check("on a phone or a tablet, a download page points at the email", phone.every((line) => line === "On your phone? Open that email on your computer."), phone);
+  check("on a phone or a tablet, a download page points at the email and at itself, for a computer",
+    phone.every((line) => line === "On your phone? Open that email, or this page, on your computer."), phone);
   const computer = [["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", 10], ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0]].map(([ua, touch]) => added(ua, touch, true));
   check("  on a computer it says nothing, nor where there is no file", !computer.join("") && !added("Android", 5, false), computer);
 }

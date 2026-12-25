@@ -113,6 +113,8 @@
   footer b{color:var(--ink-dim)}
   footer address{font-style:normal; line-height:1.7}
   @media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+  /* A long word or address breaks rather than run off a narrow phone (large text, or the page translated). */
+  a[href^="mailto:"]{overflow-wrap:anywhere}
 </style>
 
 <header class="top">

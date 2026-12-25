@@ -545,6 +545,10 @@ function styles() {
   const long = { "ramper/index.html": "h1", "tellybox/index.html": "h1", "sidekick/thanks/index.html": 'a[href^="mailto:"]' };
   const cut = Object.keys(long).filter((file) => !read(file).includes(`\n  ${long[file]}{overflow-wrap:anywhere}\n`));
   check("a long word or address breaks on a narrow phone", !cut.length, cut);
+  // editor.js puts its question in a box of class "contents". Without a style for it, the question sticks to the text above.
+  const asks = pages.map((file) => file.replace("index.html", "thanks/index.html")).filter((file) => read(file).includes('src="/editor.js"'));
+  const bare = asks.filter((file) => !/\n {2}\.contents\{[^}]*margin-top:28px;[^}]*border:1px solid/.test(read(file)));
+  check("the editor question has its box on every download page", asks.length && !bare.length, bare);
 }
 
 /* ---------------- the fonts: inside each page, not at Google ---------------- */

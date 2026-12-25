@@ -499,6 +499,26 @@ function refusedClips() {
   check("  and a tab under Sidekick's clip plays its shot, with controls to stop it", /mark\(start \+ 0\.01\);\n\s*if \(still\) v\.controls = true;\n\s*var p = v\.play\(\)/.test(read("sidekick/index.html")));
 }
 
+// Tellybox's clips are up to 11 MB. One that kept loading after it left the screen held up the next.
+function passedClips() {
+  const script = read("tellybox/index.html").match(/ {2}\/\/ The feature loops:[\s\S]*?\n {2}\}\)\(\);\n/);
+  const clip = {
+    src: "", paused: true, duration: 10, arrived: 0,
+    getAttribute: () => "clips/a.mp4", hasAttribute: () => false, removeAttribute(name) { if (name === "src") this.src = ""; },
+    get buffered() { return { length: this.arrived ? 1 : 0, end: () => this.arrived }; },
+    load() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; },
+  };
+  let seen;
+  const sandbox = { document: { querySelectorAll: () => [clip] }, matchMedia: () => ({ matches: false }),
+    IntersectionObserver: function (fn) { seen = fn; return { observe() {} }; } };
+  sandbox.window = sandbox;
+  vm.runInNewContext(script[0], sandbox);
+  const meet = (on, arrived) => { clip.arrived = arrived; seen([{ target: clip, isIntersecting: on }]); return (clip.src ? "loads" : "let go") + (clip.paused ? "" : ", plays"); };
+  const seq = [meet(false, 0), meet(true, 0), meet(false, 0), meet(true, 0), meet(false, 4), meet(true, 4), meet(false, 10), meet(true, 10)];
+  check("a Tellybox clip scrolled past stops loading, unless it has all arrived, and plays again on the way back",
+    seq.join(" / ") === "let go / loads, plays / let go / loads, plays / let go / loads, plays / loads / loads, plays", seq);
+}
+
 // With reduced motion, a page can hide the big play button and leave the video its own controls. "hidden" only works on a
 // button whose style does not say how it is laid out, unless the page says what hidden means for it.
 function playButton() {
@@ -708,6 +728,7 @@ function emails() {
   slider();
   clips();
   refusedClips();
+  passedClips();
   playButton();
   heads();
   styles();

@@ -570,6 +570,10 @@ function styles() {
   const asks = pages.map((file) => file.replace("index.html", "thanks/index.html")).filter((file) => read(file).includes('src="/editor.js"'));
   const bare = asks.filter((file) => !/\n {2}\.contents\{[^}]*margin-top:28px;[^}]*border:1px solid/.test(read(file)));
   check("the editor question has its box on every download page", asks.length && !bare.length, bare);
+  // Safari 14 does not know aspect-ratio. All that is in these two boxes is absolute, so there they had no height.
+  const boxes = { "titulo/index.html": ".title figure", "pixelito/index.html": ".compare" };
+  const flat = Object.keys(boxes).filter((file) => !read(file).includes(`\n  @supports not (aspect-ratio:1){${boxes[file]}{height:0; padding-bottom:56.25%}}\n`));
+  check("Titulo's titles and Pixelito's comparison have a height in Safari 14", !flat.length, flat);
 }
 
 /* ---------------- the fonts: inside each page, not at Google ---------------- */

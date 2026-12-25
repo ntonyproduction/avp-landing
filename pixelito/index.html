@@ -122,6 +122,8 @@
      control: it covers the picture, so a drag anywhere moves the line, and it is keyboard and screen-reader usable. */
   .compare{position:relative; margin:0; aspect-ratio:16/9; border:1px solid var(--edge); border-radius:6px;
     overflow:hidden; background:var(--panel); --pos:50%; touch-action:pan-y}
+  /* Safari 14 does not know aspect-ratio, and all that is in this box is absolute: without this line it has no height there */
+  @supports not (aspect-ratio:1){.compare{height:0; padding-bottom:56.25%}}
   .compare img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
   .compare .after{clip-path:inset(0 0 0 var(--pos)); image-rendering:pixelated}
   .compare .line{position:absolute; top:0; bottom:0; left:var(--pos); width:2px; margin-left:-1px;

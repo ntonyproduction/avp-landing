@@ -394,6 +394,26 @@ async function slowLine() {
   check("a track that cannot be played gets its play button back", page.playing() === "" && page.lit() === "", [page.playing(), page.lit()]);
 }
 
+/* ---------------- pixelito/: the before and after picture ---------------- */
+
+// A drag on the picture away from the slider's handle, which an iPhone leaves to the page's script. The picture is
+// 200 px wide and the line starts in the middle.
+function slider() {
+  const html = read("pixelito/index.html");
+  const script = html.match(/ {2}\/\/ The before\/after line follows the range input[\s\S]*?\n {2}\}\)\(\);\n/)[0];
+  const drag = (pointerType, x, y) => {
+    const input = element("input", { value: "50" });
+    const picture = element("figure", { style: { setProperty() {} }, querySelector: () => input, getBoundingClientRect: () => ({ left: 0, width: 200 }) });
+    vm.runInNewContext(script, { document: { getElementById: () => picture } });
+    picture.fire("pointerdown", { pointerType, clientX: 40, clientY: 300 });
+    picture.fire("pointermove", { pointerType, clientX: 40 + x, clientY: 300 + y });
+    return Number(input.value);
+  };
+  check("Pixelito: a finger that goes sideways on the picture moves the line there", drag("touch", 80, 4) === 60, drag("touch", 80, 4));
+  check("  one that goes up scrolls the page instead", drag("touch", 10, -100) === 50 && /--pos:50%; touch-action:pan-y\}/.test(html), drag("touch", 10, -100));
+  check("  and a mouse is left to the slider itself", drag("mouse", 80, 4) === 50, drag("mouse", 80, 4));
+}
+
 /* ---------------- the tool pages: clips below the fold ---------------- */
 
 // The page's clips and the script that loads them. `reduced`: the visitor asked for less motion. `old`: a browser with no
@@ -603,6 +623,7 @@ function emails() {
   await buyer();
   await previews();
   await slowLine();
+  slider();
   clips();
   refusedClips();
   playButton();

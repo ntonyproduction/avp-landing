@@ -113,7 +113,7 @@
      browser scales the picture, instead of smoothing the very thing being shown. The range input is the whole
      control: it covers the picture, so a drag anywhere moves the line, and it is keyboard and screen-reader usable. */
   .compare{position:relative; margin:0; aspect-ratio:16/9; border:1px solid var(--edge); border-radius:6px;
-    overflow:hidden; background:var(--panel); --pos:50%}
+    overflow:hidden; background:var(--panel); --pos:50%; touch-action:pan-y}
   .compare img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
   .compare .after{clip-path:inset(0 0 0 var(--pos)); image-rendering:pixelated}
   .compare .line{position:absolute; top:0; bottom:0; left:var(--pos); width:2px; margin-left:-1px;
@@ -357,6 +357,16 @@
     function set() { f.style.setProperty("--pos", r.value + "%"); }
     r.addEventListener("input", set);
     set();
+    // An iPhone moves a slider only by its small handle, which does not show here. So a finger that goes sideways
+    // anywhere on the picture moves the line, and one that goes up or down scrolls the page.
+    var at = null, on = false;
+    f.addEventListener("pointerdown", function (e) { at = e.pointerType === "touch" ? e : null; on = false; });
+    f.addEventListener("pointermove", function (e) {
+      if (!at) return;
+      var dx = Math.abs(e.clientX - at.clientX), b = f.getBoundingClientRect();
+      if (dx > 6 && dx > Math.abs(e.clientY - at.clientY)) on = true;
+      if (on) { r.value = (e.clientX - b.left) / b.width * 100; set(); }
+    });
   })();
 
   // With reduced motion asked for, the demo does not autoplay: the poster shows and controls appear.

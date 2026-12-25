@@ -676,6 +676,9 @@ function styles() {
   // A grid column that may not go under 290 or 300 px is wider than the text on a 320 px phone.
   const wide = ["index.html", ...pages].filter((file) => /class="(grid|controls)"/.test(read(file)) && /\.(grid|controls)\{[^}]*minmax\(\d+px,1fr\)/.test(read(file)));
   check("the home page's cards and the tools' controls fit a 320 px phone", !wide.length, wide);
+  // The words beside the clipping page's tallest bar need a page of 768 px. Narrower, they ran out of it.
+  const beside = Math.max(0, ...[...read("clipping/index.html").matchAll(/@media\(max-width:(\d+)px\)\{\s*(?:[^{}]*\{[^}]*\}\s*)*?\.seg-tag\{display:none;\}/g)].map((m) => Number(m[1])));
+  check("the words beside the clipping page's chart show only where they fit", beside >= 768, beside);
   // Half a rule left behind takes the rule after it down with it.
   const broken = pages.concat(asks, "index.html").filter((file) => [...read(file).matchAll(/<style>([\s\S]*?)<\/style>/g)].some((m) => {
     let open = 0;

@@ -145,9 +145,9 @@
   .seg-tag::before{content:"";display:inline-block;width:18px;height:1px;background:#c9c9cf;vertical-align:middle;margin-right:8px;}
   .chart-note{margin-top:30px;padding-top:22px;border-top:1px solid var(--line);color:var(--gray);font-size:15px;max-width:760px;}
   .chart-note b{color:var(--ink);}
+  @media(max-width:800px){.seg-tag{display:none;}} /* no room for it there: it ran out of the page */
   @media(max-width:640px){
     .chart-card{padding:26px 18px;}
-    .seg-tag{display:none;}
     .bar-group{width:130px;}
   }
 

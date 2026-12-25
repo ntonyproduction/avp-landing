@@ -250,6 +250,19 @@ async function buyer() {
   page = buyerPage(ORDER, [null]);
   await page.answered();
   check("no answer at all points at the receipt email", page.shown() === "either", page.shown());
+  const either = read("thank-you/index.html").match(/<div id="either"[\s\S]*?<div id="lost"/)[0];
+  check("  and its button goes to Polar, not to the relay that did not answer",
+    either.includes('<a class="btn" href="https://polar.sh/audio-vision-productions/portal">'), either.match(/<a class="btn"[^>]*>/));
+
+  page = buyerPage(ORDER, [null, { state: "unknown" }, both([]), null, both(["KEY-1"])]);
+  await page.answered();
+  while (page.later.length) await page.next();
+  check("  and once the relay is back, the key takes its place", page.shown() === "licence" && /KEY-1/.test(page.ids.keys.textContent), [page.shown(), page.asked]);
+
+  page = buyerPage(ORDER, Array(30).fill(null));
+  await page.answered();
+  while (page.later.length) await page.next();
+  check("  a relay that stays away is asked 20 times, no more", page.asked === 20 && page.shown() === "either", [page.asked, page.shown()]);
 
   for (const [name, lost] of [["a check that gets lost", null], ["a check the relay cannot answer", { state: "unknown" }]]) {
     page = buyerPage(ORDER, [both([]), lost, both(["KEY-1"])]);

@@ -185,15 +185,16 @@
       <p class="aside">Something not working? Email <a href="mailto:hello@audiovisionproductions.ca">hello@audiovisionproductions.ca</a> and I'll sort it out.</p>
     </div>
 
-    <!-- Shown when Polar sent the buyer here but the order could not be read: it points at both kinds. -->
+    <!-- Shown when Polar sent the buyer here but the order could not be read: it points at both kinds. The button goes
+         straight to Polar, not through the relay, which is what did not answer. -->
     <div id="either" hidden>
       <p class="tag">Payment received <span class="on">&middot;</span> thank you</p>
       <h1>Thanks for your order.</h1>
       <p class="lede"><b>Your receipt email from Polar</b> has everything you bought. So does your Polar page.</p>
 
       <div class="get">
-        <p><b>Your Polar page</b><span>Downloads and licence keys</span></p>
-        <a class="btn" id="either-open" href="#">Open your Polar page</a>
+        <p><b>Your Polar page</b><span>Sign in with the email you bought with &middot; a code arrives by email</span></p>
+        <a class="btn" href="https://polar.sh/audio-vision-productions/portal">Open your Polar page</a>
       </div>
 
       <p class="aside"><b>Bought a download?</b> Click the download arrow next to the .zip. Inside are the installer and a one-page install guide.</p>
@@ -238,7 +239,6 @@
     var portal = DOWNLOAD_ROUTE + '?checkout_id=' + encodeURIComponent(id);
     document.getElementById('download').href = portal;
     document.getElementById('portal').href = portal;
-    document.getElementById('either-open').href = portal;
     document.getElementById('licence-download').href = portal;
     document.getElementById('lost').hidden = true;
     // Drop Polar's session token from the address bar, so a bookmark or a shared screenshot
@@ -250,7 +250,7 @@
     }
 
     // Polar makes the key a few seconds after the payment, so ask again every 3 seconds, for about a minute.
-    var tries = 0;
+    var tries = 0, missed = 0;
     function ask() {
       var timeout = new AbortController();
       var timer = setTimeout(function () { timeout.abort(); }, 8000);
@@ -269,6 +269,8 @@
         // A download, as before. Without an answer, the page points at both kinds instead of guessing.
         if (order.state !== 'unknown') return show('paid');
         document.title = 'Your order · Audio Vision Productions';
+        // The relay can be away for a moment: ask again, and the right page takes over once it answers.
+        if (++missed < 20) setTimeout(ask, 3000);
         return show('either');
       }
       if (tries === 0) showLicence(order.product, order.steps, order.kind === 'both');

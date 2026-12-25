@@ -485,6 +485,19 @@ function prices() {
   check("nor does the old Tellybox reminder page", !/\$19\b/.test(reminder), (reminder.match(/.*\$19.*/) || [""])[0].trim());
 }
 
+// Someone on an older editor can buy from the first price box without ever reaching the Specification, so the box
+// itself names the version it needs.
+function editors() {
+  const paid = fs.readdirSync(ROOT).filter((name) => fs.existsSync(path.join(ROOT, name, "thanks", "index.html")) &&
+    /<a class="btn buy/.test(read(path.join(name, "index.html"))));
+  const silent = paid.filter((tool) => {
+    const html = read(path.join(tool, "index.html"));
+    const box = html.slice(html.indexOf('<div class="offers'), html.indexOf('<figure class="render">')).replace(/<[^>]+>/g, "");
+    return !/Resolve (Studio )?2\d/.test(box);
+  });
+  check("the first price box says which version of the editor it needs", paid.length && !silent.length, [paid.length, silent]);
+}
+
 // Every place a tool page says its own version says the same one.
 function versions() {
   const wrong = [];
@@ -541,6 +554,7 @@ function emails() {
   playButton();
   heads();
   prices();
+  editors();
   versions();
   installers();
   steps();

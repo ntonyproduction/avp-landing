@@ -225,6 +225,8 @@
     .render{max-width:300px; margin-inline:auto}
   }
   @media (prefers-reduced-motion:reduce){*{transition:none!important; animation:none!important}}
+  /* Windows contrast themes take the highlight's colour away and leave its dark letters, on a black page. */
+  @media (forced-colors:active){mark{color:CanvasText}}
 </style>
 
 <!-- Copy DRAFT 2026-10-05, not yet approved. No landing-page framework in the marketing skill yet, so this follows its

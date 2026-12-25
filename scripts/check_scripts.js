@@ -497,6 +497,14 @@ function heads() {
   check("a clip beside its text has a fixed width (a percentage pushes it off its column), and a phone can still shrink it", !wrong.clip.length, wrong.clip);
 }
 
+// Lines of style that a page built from an older template would lose.
+function styles() {
+  const pages = fs.readdirSync(ROOT).filter((tool) => fs.existsSync(path.join(ROOT, tool, "thanks", "index.html"))).map((tool) => tool + "/index.html");
+  const marked = pages.filter((file) => /\n {2}mark\{/.test(read(file)));
+  const lost = marked.filter((file) => !read(file).includes("@media (forced-colors:active){mark{color:CanvasText}}"));
+  check("the highlighted words of a headline can be read in a Windows contrast theme", marked.length && !lost.length, [marked, lost]);
+}
+
 /* ---------------- prices: what the page says before its script runs ---------------- */
 
 // A launch price ends by itself in a visitor's browser. Whatever reads the page without running its script (a link
@@ -595,6 +603,7 @@ function emails() {
   refusedClips();
   playButton();
   heads();
+  styles();
   prices();
   editors();
   versions();

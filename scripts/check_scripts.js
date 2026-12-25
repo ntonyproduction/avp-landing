@@ -276,7 +276,12 @@ async function buyer() {
   page = buyerPage(ORDER, [both([])].concat(Array(30).fill(null)));
   await page.answered();
   while (page.later.length) await page.next();
-  check("after 20 checks, it says the key is in the receipt email", page.asked === 20 && page.shown() === "licence" && !page.ids["key-late"].hidden, [page.asked, page.shown()]);
+  check("after 20 checks, it says the key will be on the Polar page", page.asked === 20 && page.shown() === "licence" && !page.ids["key-late"].hidden, [page.asked, page.shown()]);
+
+  // Polar's receipt email names what was bought and has a button to the Polar page. The key itself is not in it.
+  const receipt = read("thank-you/index.html").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "").match(/[^.]*receipt email[^.]*/g) || [];
+  const wrong = receipt.filter((sentence) => !/\blinks?\b/.test(sentence)).map((sentence) => sentence.trim());
+  check("it never says the receipt email holds the key, only that it links to it", receipt.length && !wrong.length, wrong);
 }
 
 /* ---------------- tellybox/: the kit's sound previews ---------------- */

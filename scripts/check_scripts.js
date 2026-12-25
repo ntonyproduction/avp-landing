@@ -625,6 +625,7 @@ function steps() {
     says("titulo/thanks/index.html", "Type in the Properties panel.") && !says("titulo/thanks/index.html", "Type in Essential Graphics"));
   check("ramper/thanks: undo is Ramper's own (Resolve's can stop on Ramper's temporary timeline)",
     says("ramper/thanks/index.html", "Ctrl+Z in Ramper takes it back (Cmd+Z on a Mac).") && !says("ramper/thanks/index.html", "Ctrl+Z in Resolve"));
+  check("  and Ramper's own page says the same", says("ramper/index.html", "Ctrl+Z in Ramper") && !says("ramper/index.html", "Ctrl+Z in Resolve"));
   check("flipbook: a preset goes on again only after the first one's effects are deleted (two would add up)",
     says("flipbook/index.html", "delete the Flipbook effects from the second part and drag the preset onto it again.") && !says("flipbook/index.html", "second part too"));
 }

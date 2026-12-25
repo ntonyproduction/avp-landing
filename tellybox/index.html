@@ -624,8 +624,9 @@
 
   // The feature loops: each loads and plays only while it is on screen, and pauses off it, so the page stays light
   // and a phone decodes one or two at a time. With reduced motion asked for, the poster stays and controls appear,
-  // and so they do where a clip may not start by itself (an iPhone in Low Power Mode). One scrolled past before it has
-  // all arrived lets go of its file, so the clip on screen gets the line, and loads again on the way back.
+  // and so they do where a clip may not start by itself (an iPhone in Low Power Mode).
+  // One scrolled past before it has all arrived lets go of its file, so the clip on screen gets the line. It loads again
+  // on the way back.
   (function () {
     var vids = [].slice.call(document.querySelectorAll(".loop video[data-src]"));
     if (!vids.length) return;

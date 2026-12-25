@@ -136,8 +136,9 @@ script fills it in. A new clip goes in the same way.
 Its version chips are typed by hand too, so a tool's release also sets its chip to the exact
 version its product page shows (Chatterbox 1.0.1 read "v1.0" on the hub until fixed).
 
-From the fourth card on, the pictures carry `loading="lazy"`: a phone that does not scroll loads three of them instead of
-thirteen. A launch puts its card on top, so give the new card no `loading`, and the one that becomes the fourth gets it.
+From the fourth card on, the pictures carry `loading="lazy"`: a phone that does not scroll loads three to six of them (the
+browser decides) instead of thirteen. A launch puts its card on top, so give the new card no `loading`, and the one that
+becomes the fourth gets it.
 The countdown that a launch price wore on its card is in the history of `index.html`, before 2026-12-24.
 
 **The newest tool wears a NEW badge**, and only the newest. It is the `new` class on that card's

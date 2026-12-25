@@ -51,7 +51,7 @@ guessable URL with nothing checking who is asking.
 | `404.html` | What GitHub Pages shows for an address that is not there: one line and a link to all the tools. It is shown at any depth, so every link in it starts with `/`. GitHub takes `/Ramper/` and `/ramper/` for two pages, so an address typed with a capital goes on to the small-letter one. |
 | `clipping/` | The old clipping-service page, kept after the tools hub took over the root. Nothing links to it; it is reachable only by its URL. |
 | `scripts/avp_instagram.py` | Posts to @audiovisionproductions from the command line: `post` for an image or carousel, `post-reel` for a video (with `--cover` for its cover image). See below. |
-| `scripts/check_versions.py` | Checks that every tool card on the home page shows the same `v<X.Y>` as the tool's own page, and fails naming any that differ. Run it before pushing any tool update (see "Do not hand-edit the generated pages"). |
+| `scripts/check_versions.py` | Checks that every tool card on the home page shows the same `v<X.Y>` as the tool's own page and its `latest.json` (what the app reads to say an update is out), and fails naming any that differ or cannot be read. Run it before pushing any tool update (see "Do not hand-edit the generated pages"). |
 | `scripts/avp_youtube.py` | Uploads and schedules on @audiovisionproductions: `auth`, `whoami`, `upload` (with `--thumbnail` for a cover), `thumbnail` (a cover on a video already up, never on a Short), `verify`. A copy of the `youtube-upload` skill's script, kept here because the canonical copy lives in the credential store (`~/.avp/youtube/`) and a store can go missing while a repo cannot. Holds no credentials. |
 
 ## Do not hand-edit the generated pages

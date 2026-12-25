@@ -1,5 +1,5 @@
 /* Runs the site's own scripts against a small stand-in page and checks what a visitor gets. At the end, checks of
- * the words on the pages.
+ * the words and the links on the pages.
  *
  *     node scripts/check_scripts.js
  *
@@ -720,6 +720,44 @@ function emails() {
   check("the thank-you pages say how to find the email, whatever language it came in", free.length && !wrong.length, [free.length, wrong]);
 }
 
+/* ---------------- the tool pages: what each one is wired to ---------------- */
+
+// A page built from an older template, or started from another tool's, can look right while its form, its download or its
+// Buy button goes nowhere, or to that other tool.
+function wires() {
+  const tools = fs.readdirSync(ROOT).filter((name) => fs.existsSync(path.join(ROOT, name, "thanks", "index.html")));
+  const there = (link) => {   // spelled the same too: Windows finds a file whatever its capitals, the live site does not
+    const file = path.normalize(link.endsWith("/") ? link + "index.html" : link);
+    try { return fs.realpathSync.native(path.join(ROOT, file)).endsWith(file); } catch (e) { return false; }
+  };
+  const forms = [], helpers = [], broken = [], missing = new Set(), checkouts = {};
+  for (const tool of tools) {
+    const [page, thanks] = [tool, tool + "/thanks"].map((folder) => {
+      const html = read(folder + "/index.html").replace(/<!--[\s\S]*?-->/g, "");
+      for (const [, code] of html.matchAll(/<script(?![^>]*\b(?:src|type)=)[^>]*>([\s\S]*?)<\/script>/g)) {
+        try { new vm.Script(code); } catch (e) { broken.push(`${folder}: ${e.message}`); }
+      }
+      for (const [, links] of html.matchAll(/\s(?:href|src|srcset|poster|data-src|data-lazy)="(?![a-z]+:|#)([^"]*)"/g)) {
+        for (const link of links.split(", ").map((one) => one.replace(/[?# ].*/, ""))) {
+          if (!there(link[0] === "/" ? link : `/${folder}/${link}`)) missing.add(`${folder}: ${link}`);
+        }
+      }
+      return html;
+    });
+    const list = `action="https://time-tracker-production-0a32.up.railway.app/api/mail/subscribe?tool=${tool}"`;
+    const signups = [...page.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/g)];
+    if (!signups.every(([, tag, inside]) => tag.includes(list) && inside.includes('name="email_address"'))) forms.push(tool);
+    if (signups.length && !(page.includes('<script src="/email-check.js"') && thanks.includes('<script src="/editor.js"'))) helpers.push(tool);
+    for (const link of new Set(page.match(/https:\/\/buy\.polar\.sh\/\w+/g))) (checkouts[link] = checkouts[link] || []).push(tool);
+  }
+  check("every form on a tool page sends the address to that tool's own list", tools.length && !forms.length, forms);
+  check("  with email-check.js on the page and editor.js on its download page", !helpers.length, helpers);
+  check("every script on the tool pages and their download pages can be read", !broken.length, broken);
+  check("every file they link to is in the site", !missing.size, [...missing]);
+  const shared = Object.values(checkouts).filter((both) => both.length > 1);
+  check("no two tools share a checkout", !shared.length, shared);
+}
+
 (async () => {
   await refused();
   await buyer();
@@ -741,6 +779,7 @@ function emails() {
   steps();
   phones();
   emails();
+  wires();
   console.log(bad ? `${bad} failed` : "all good");
   process.exit(bad ? 1 : 0);
 })();

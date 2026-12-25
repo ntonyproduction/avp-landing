@@ -44,7 +44,7 @@ def check(what, ok, got):
 
 live, removed, asked, waits = [], [], [], []
 # What goes wrong. "publish" and "read" answer 500. "cut": the post goes up and its answer never comes. "error": it goes up
-# and a 500 comes back. "status": its container cannot be read then either.
+# and a 500 comes back. "garbled": it goes up and the answer cannot be read. "status": its container cannot be read then either.
 broken = set()
 
 
@@ -55,6 +55,8 @@ class Answer:
         self.body, self.status_code, self.ok, self.text = body, code, code < 400, str(body)
 
     def json(self):
+        if self.body is None:
+            raise ValueError("Expecting value: line 1 column 1 (char 0)")
         return self.body
 
 
@@ -72,6 +74,8 @@ def request(method, url, data=None, **_):
         live.append(last)
         if "cut" in broken:
             raise OSError("Read timed out.")
+        if "garbled" in broken:
+            return Answer(None)
         return down if "error" in broken else Answer({"id": "777", "success": True, "data": {"id": "777"}})
     if last == "777":
         return down if "read" in broken else Answer({"id": "777", "permalink": "https://example.test/post/abc"})
@@ -131,6 +135,8 @@ def run(post, extra, *down):
         return None, said.getvalue()
     except SystemExit as e:
         return str(e.code), said.getvalue()
+    except ValueError as e:  # a script that stops on its own error says none of its own words
+        return repr(e), said.getvalue()
 
 
 for name, post, extra in posts:
@@ -146,7 +152,7 @@ for name, post, extra in posts:
     check(f"{name} that did not go out still ends as a failure", bool(failed) and not live, failed)
     check("  after asking for a minute whether it went up", sum(waits) == 60, waits)
 
-    for how in ("cut", "error"):
+    for how in ("cut", "error", "garbled"):
         failed, said = run(post, extra, how)
         check(f"{name} that is live but whose answer was lost ({how}) does not end as a failure", not failed and len(live) == 1 and
               "a.mp4" in removed and "" not in asked, (failed, live, removed, asked))
@@ -164,7 +170,7 @@ for name, post, where in (("a Facebook reel", facebook.cmd_post_reel, "Look at t
                           ("an X post", x_com.cmd_post, "before posting it again")):
     failed, said = run(post, {})
     check(f"{name} goes out", not failed and len(live) == 1, (failed, said))
-    for how in ("cut", "error"):
+    for how in ("cut", "error", "garbled"):
         failed, said = run(post, {}, how)
         check(f"{name} whose answer was lost ({how}) says it may be live, and to look before posting it again",
               where in str(failed) and "live" in failed and len(live) == 1 and

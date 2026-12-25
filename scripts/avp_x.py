@@ -241,7 +241,7 @@ def cmd_post(args) -> None:
             return
         try:
             post = call(creds, "POST", "tweets", json_body=body).get("data", {})
-        except SystemExit as e:
+        except (SystemExit, Exception) as e:  # call() exits on any error
             sys.exit(f"{e}\nIt may be live all the same: look at x.com/{me['username']} before posting it again.")
         print(f"published: {post.get('id')}\n  https://x.com/{me['username']}/status/{post.get('id')}")
     finally:

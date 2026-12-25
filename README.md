@@ -80,6 +80,10 @@ Real Canadian and French domains (`hotmail.ca`, `videotron.ca`, `orange.fr`) are
 are never touched. The tag is the last line of each tool's `web/landing.template.html`, so a rebuild keeps
 it; a new tool's template copies it.
 
+Since 2026-12-25 it also sends the form itself and opens `/<tool>/thanks/` whatever the server answered, after 4 seconds
+at the most. When the browser posted the form, a server that was away, or that refused the form, left the visitor on a
+bare error page without the tool.
+
 
 **Which editor: every thank-you page loads `/editor.js`** (added 2026-11-04). `email-check.js` keeps the
 address that was sent in sessionStorage (`avp_email`); on the thank-you page `editor.js` shows "Which
@@ -92,8 +96,8 @@ The tag is the last line of each tool's `web/thanks.template.html`, so a new too
 confirmation email, so anyone whose email landed in spam, or who simply never clicked, gave up their
 address and got nothing. The thank-you page now shows a **Download <Tool>** button pointing at the
 zip beside it, and the email is described as a copy for later rather than the way in. The zip is
-publicly readable at a guessable URL anyway (see the top of this file), and the address is already
-captured by the time anyone reaches this page, so the button costs no signups. Do the same on every
+publicly readable at a guessable URL anyway (see the top of this file), and the address has already
+been sent by the time anyone reaches this page, so the button costs no signups. Do the same on every
 tool's thank-you page.
 
 Every accent on these pages is the house blue. No gold, orange or yellow. On every page, the hub

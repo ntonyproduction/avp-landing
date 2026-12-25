@@ -50,8 +50,9 @@ function element(tag, extra) {
 
 const SOURCE = read("email-check.js");
 
-// A tool page with its two forms, opened at `address`.
-function toolPage(address) {
+// A tool page with its two forms, opened at `address`. With an `answer` (what the server gives back) the browser can
+// fetch: page.went is where the visitor is taken, and page.wait() lets the time run out.
+function toolPage(address, answer) {
   let now = 1000;
   const page = { sent: [], forms: [], tab: {}, url: new URL("https://example.test" + (address || "/flipbook/")) };
   for (let i = 0; i < 2; i++) {
@@ -75,6 +76,18 @@ function toolPage(address) {
     history: { replaceState: (state, title, to) => { page.url.href = new URL(to, page.url).href; } },
     sessionStorage: store, URLSearchParams, Date: FakeDate,
   };
+  if (answer) {
+    const later = [];
+    page.went = [];
+    page.wait = () => later.splice(0).forEach((fn) => fn());
+    Object.assign(sandbox, {
+      URL, addEventListener() {}, setTimeout: (fn) => later.push(fn),
+      FormData: function () { return [["email_address", page.forms[0].input.value]]; },
+      fetch: (to, o) => { page.sent.push(new URLSearchParams(o.body).get("email_address")); return answer(); },
+      location: { search: page.url.search, set href(to) { page.went.push(to); } },
+    });
+    page.forms.forEach((f) => { f.form.action = "https://server.test/api/mail/subscribe?tool=flipbook"; });
+  }
   sandbox.window = sandbox;
   vm.runInNewContext(SOURCE, sandbox);
   page.suggest = sandbox.avpEmailSuggest;
@@ -167,6 +180,22 @@ function toolPage(address) {
   page.press();
   check("the next address goes through", page.sent.join() === "anna@gmail.com" && page.hint() === "", page.sent);
   check("an ordinary visit says nothing", toolPage("/flipbook/?from=tiktok").hint() === "" && toolPage().url.search === "");
+}
+
+// The server can be away for a moment, or refuse the form. The visitor still gets the tool, and two quick presses send
+// one form.
+async function refused() {
+  const server = { answers: () => Promise.resolve({}), "is down": () => Promise.reject(new Error("down")), "never answers": () => new Promise(() => {}) };
+  for (const name of Object.keys(server)) {
+    const page = toolPage("/flipbook/", server[name]);
+    page.type("anna@gmail.com");
+    page.press();
+    page.press(300);
+    await new Promise((done) => setImmediate(done));
+    if (name === "never answers") page.wait();
+    check(`when the server ${name}, the form is sent once and the download page opens`,
+      page.sent.join() === "anna@gmail.com" && page.went.join() === "/flipbook/thanks/", [page.sent, page.went]);
+  }
 }
 
 /* ---------------- thank-you/: the page a buyer lands on after paying ---------------- */
@@ -547,6 +576,7 @@ function emails() {
 }
 
 (async () => {
+  await refused();
   await buyer();
   await previews();
   await slowLine();

@@ -6,6 +6,9 @@
  * of a likely typo shows "Did you mean ...?", one click fixes and sends it, and submitting again sends
  * the address as typed. The one address it stops is one with no ending (anna@gmail): the server refuses those,
  * and sends the browser back to /<tool>/?email=invalid, where the page now says so under the form.
+ *
+ * It also sends the form, and opens the download page itself (send, below), so the visitor gets the tool even when
+ * the server cannot answer.
  * Every page with a Kit form loads it: <script src="/email-check.js" defer>.
  */
 (function () {
@@ -77,6 +80,24 @@
     try { sessionStorage.setItem("avp_email", email.trim()); sessionStorage.removeItem("avp_editor_asked"); } catch (e) {}
   }
 
+  /* Sends the form, then opens the download page whatever the server answered. A browser that posts the form itself is
+   * left on a bare error page when the server is away or refuses the form, and never gets to the tool. The page waits 4
+   * seconds at the most, and a second press meanwhile does nothing. */
+  function send(form) {
+    if (form.sending) return;
+    var button = form.querySelector("button"), words = button.textContent, gone = false, page;
+    function open() { if (!gone) { gone = true; location.href = page; } }
+    try {
+      page = "/" + new URL(form.action).searchParams.get("tool") + "/thanks/";
+      fetch(form.action, { method: "POST", mode: "no-cors", keepalive: true, body: new URLSearchParams(new FormData(form)) }).then(open, open);
+    } catch (e) { return form.submit(); } // a browser too old for this posts it itself, as before
+    form.sending = true;
+    button.textContent = "Sending...";
+    setTimeout(open, 4000);
+    // Back from the download page can show this one just as it was left.
+    window.addEventListener("pageshow", function (e) { if (e.persisted) { form.sending = false; button.textContent = words; } });
+  }
+
   var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"], form[action*="/api/mail/subscribe"]');
   var back = new URLSearchParams(location.search);
   for (var f = 0; f < forms.length; f++) (function (form) {
@@ -99,14 +120,14 @@
       var typed = input.value.trim(), fix = suggest(typed);
       var whole = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed); // the server's own rule
       remember(typed);
-      // The second press sends it as typed. A double tap is still the first press: nobody has read the line yet.
-      if (whole && (!fix || (typed === asked && Date.now() - askedAt > 1000))) return;
       e.preventDefault();
+      // The second press sends it as typed. A double tap is still the first press: nobody has read the line yet.
+      if (whole && (!fix || (typed === asked && Date.now() - askedAt > 1000))) return send(form);
       if (typed !== asked) { asked = typed; askedAt = Date.now(); }
       if (!fix) return say(["That address is missing its ending, like .com or .ca."]);
       var yes = linkButton(fix), no = linkButton("no, send it as typed");
-      yes.addEventListener("click", function () { input.value = fix; remember(fix); clear(); form.submit(); });
-      no.addEventListener("click", function () { clear(); form.submit(); });
+      yes.addEventListener("click", function () { input.value = fix; remember(fix); clear(); send(form); });
+      no.addEventListener("click", function () { clear(); send(form); });
       say(whole ? ["Did you mean ", yes, "? Or ", no, "."] : ["Did you mean ", yes, "?"]);
     });
     // Sent back by the server, which refused the address. Said once: the mark comes off the page's address, so a

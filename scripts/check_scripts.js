@@ -518,7 +518,8 @@ function heads() {
       if (!html.startsWith('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n')) wrong.language.push(name);
     }
     const meta = (key) => (page.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]+)">`)) || [])[1];
-    if (!["description", "og:title", "og:description", "og:image", "og:url"].every(meta)) wrong.card.push(tool);
+    // X shows a link as a card only when the page has twitter:card or og:type. "summary" is its card for a square picture.
+    if (!["description", "og:title", "og:description", "og:image", "og:url", "twitter:card"].every(meta)) wrong.card.push(tool);
     const picture = (meta("og:image") || "").replace("https://audiovisionproductions.ca/", "");
     if (!picture || !fs.existsSync(path.join(ROOT, picture))) wrong.picture.push(tool);
     // Tellybox's page gets its title from its builder, with its next build.

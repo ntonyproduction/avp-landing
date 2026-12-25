@@ -6,8 +6,9 @@
 <title>Page not found | Audio Vision Productions</title>
 <meta name="robots" content="noindex">
 <!-- GitHub Pages shows this for any address that is not there, at any depth, so every link here starts with a slash.
-     It also takes /Ramper/ and /ramper/ for two different pages: an address with a capital goes on to the small-letter one. -->
-<script>if (/[A-Z]/.test(location.pathname)) location.replace(location.pathname.toLowerCase() + location.search + location.hash);</script>
+     It also takes /Ramper/ and /ramper/ for two different pages: an address with a capital goes on to the small-letter one,
+     with one slash in front, since two would name another website. -->
+<script>if (/[A-Z]/.test(location.pathname)) location.replace(location.pathname.replace(/^\/+/, "/").toLowerCase() + location.search + location.hash);</script>
 <style>
 /* The page's fonts, inside it so that no word waits for another server. Montserrat (Copyright 2011 The Montserrat Project
    Authors) and IBM Plex Mono (Copyright 2017 IBM Corp.), both under the SIL Open Font License 1.1: https://openfontlicense.org */

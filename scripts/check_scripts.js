@@ -607,13 +607,13 @@ function wrongAddress() {
   check("a wrong address gets a page with a way back, whose links work at any depth", html.includes('<a href="/">') && !near.length, near);
   const goes = (address) => {
     let to = null;
-    const location = Object.assign(new URL(address, "https://audiovisionproductions.ca"), { replace(where) { to = where; } });
+    const location = Object.assign(new URL("https://audiovisionproductions.ca" + address), { replace(where) { to = where; } });
     for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInNewContext(code, { location });
     return to;
   };
-  const sent = ["/Ramper/", "/Titulo?from=yt#pro", "/TX/yt/", "/%C3%89t%C3%A9", "/ramper/thank"].map(goes);
-  check("  and one typed with a capital letter goes on to the small-letter page, once",
-    JSON.stringify(sent) === '["/ramper/","/titulo?from=yt#pro","/tx/yt/","/%c3%89t%c3%a9",null]' && !sent.filter(Boolean).some(goes), sent);
+  const sent = ["/Ramper/", "/Titulo?from=yt#pro", "/TX/yt/", "/%C3%89t%C3%A9", "//Example.com/", "/ramper/thank"].map(goes);
+  check("  and one typed with a capital letter goes on to the small-letter page, once, and never to another website",
+    JSON.stringify(sent) === '["/ramper/","/titulo?from=yt#pro","/tx/yt/","/%c3%89t%c3%a9","/example.com/",null]' && !sent.filter(Boolean).some(goes), sent);
 }
 
 /* ---------------- prices: what the page says before its script runs ---------------- */

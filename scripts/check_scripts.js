@@ -589,6 +589,10 @@ function heads() {
   check("its title says what the tool does", !wrong.title.length, wrong.title);
   check("the download pages stay out of search results", !wrong.listed.length, wrong.listed);
   check("a clip beside its text has a fixed width (a percentage pushes it off its column), and a phone can still shrink it", !wrong.clip.length, wrong.clip);
+  // A browser asks for this one file by itself, for every page of the site.
+  const icon = fs.existsSync(path.join(ROOT, "favicon.ico")) ? fs.readFileSync(path.join(ROOT, "favicon.ico")) : Buffer.alloc(6);
+  const sizes = Array.from({ length: icon.readUInt16LE(4) }, (_, n) => icon[6 + 16 * n]);
+  check("the browser's tab shows the logo, in the three sizes it can ask for", sizes.sort().join() === "16,32,48", sizes);
 }
 
 // Lines of style that a page built from an older template would lose.

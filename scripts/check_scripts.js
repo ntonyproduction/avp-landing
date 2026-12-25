@@ -458,6 +458,7 @@ function refusedClips() {
   const silent = pages.filter((tool) => !/\.name === "NotAllowedError"/.test(read(path.join(tool, "index.html"))));
   check("a clip the phone refuses to start can be played with a tap", pages.length && !silent.length, [pages, silent]);
   check("with reduced motion, Titulo's titles have a button that plays them", /if \(!still\) \{ go\(\); return; \}[\s\S]*?"Play the titles"/.test(read("titulo/index.html")));
+  check("  and a tab under Sidekick's clip plays its shot, with controls to stop it", /mark\(start \+ 0\.01\);\n\s*if \(still\) v\.controls = true;\n\s*var p = v\.play\(\)/.test(read("sidekick/index.html")));
 }
 
 // With reduced motion, a page can hide the big play button and leave the video its own controls. "hidden" only works on a

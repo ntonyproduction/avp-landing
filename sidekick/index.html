@@ -298,7 +298,8 @@
   // The panel loop (Anthony's B-roll in the Tellybox look). Its frame is the clip's own width in DEVICE pixels (data-w:
   // 1056 CSS px on a plain screen, 845 at 125 %), or the page column where that is narrower: never shrunk on a computer,
   // which is what made Tellybox's fine grid flash (Tellybox's sizeSeq). The room is the column's (.shell's content box).
-  // It plays only while on screen (the poster stays with reduced motion asked for). The tab names follow its cuts
+  // It plays only while on screen (with reduced motion asked for, the poster stays until a tab is pressed, and that
+  // press brings the controls to stop it). The tab names follow its cuts
   // (data-cuts, "seconds:tab", read against the frame on show) and a click on one jumps to that tab's first shot.
   (function () {
     var fig = document.querySelector(".panelshots[data-cuts]");
@@ -343,7 +344,8 @@
         load();
         v.currentTime = start + 0.01;
         mark(start + 0.01);
-        if (!still) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+        if (still) v.controls = true;
+        var p = v.play(); if (p && p.catch) p.catch(function () {});
       });
     });
   })();

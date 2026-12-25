@@ -132,11 +132,12 @@
 
 <main>
   <div class="shell">
-    <!-- Shown while the relay looks the order up, which can take seconds: they have just paid, so say it went through. -->
+    <!-- Shown while the relay looks the order up, which can take seconds. Nothing here says it was paid: a payment that was
+         refused comes this way too. -->
     <div id="opening" hidden>
-      <p class="tag">Payment received <span class="on">&middot;</span> thank you</p>
-      <h1>Thanks for your order.</h1>
-      <p class="lede">One moment, getting it ready.</p>
+      <p class="tag">Your order</p>
+      <h1>One moment.</h1>
+      <p class="lede">Getting it ready.</p>
     </div>
 
     <!-- Shown when Polar sent the buyer here with their order. -->

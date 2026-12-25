@@ -265,7 +265,9 @@ async function buyer() {
   check("without an order, the page asks if they are looking for a download", page.shown() === "lost", page.shown());
 
   page = buyerPage(ORDER, []);
-  check("while the order is looked up, the page is not empty", page.shown() === "opening", page.shown());
+  const waiting = read("thank-you/index.html").match(/<div id="opening"[^>]*>([\s\S]*?)<\/div>/)[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  check("while the order is looked up, the page is not empty, and does not say it was paid yet",
+    page.shown() === "opening" && waiting && !/paid|payment|received|thank/i.test(waiting), [page.shown(), waiting]);
 
   page = buyerPage(ORDER, [{ state: "paid", kind: "download", product: "A tool" }]);
   await page.answered();

@@ -1,6 +1,8 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Textback</title>
+<title>Textback: animated text-message chats for your edits</title>
 <meta name="description" content="Animated text-message conversations for any video editor. Build the chat, press RENDER, and drag the transparent clip, a sound for every message included, onto your timeline. Free.">
 <meta property="og:title" content="Textback: animated text-message chats for your edits">
 <meta property="og:description" content="Build the chat message by message, pick iMessage, WhatsApp, Discord or 16 other looks, and render a transparent clip with its message sounds. Free.">
@@ -132,7 +134,7 @@
   /* demo.mp4 and demo.jpg sit next to the page in avp-landing/textback/. A real clip from the app (web/make_sample.js),
      4:5 as the family's other demos are, beside its heading. Silent, looping and inline so phones autoplay it;
      a click turns its sound on, since a sound on every message is half of the effect; a clip rendered with the
-     message sounds off gets no key and no click (build_landing.py reads the file). preload=metadata keeps it from
+     message sounds off gets no key and no click (build_landing.py reads the file). data-lazy keeps it from
      slowing the form. A fixed width, not min(400px,100%): a percentage in the grid's auto column resolved against
      the video's own 864 px, so a sibling page's box came out 302 px wide in one browser and sat 130 px low in another. */
   .demo .shell{display:grid; grid-template-columns:1fr auto; gap:clamp(28px,5vw,72px); align-items:center}
@@ -378,7 +380,7 @@
       <p>Pick a style, type the chat, paste in a GIF, press RENDER, and the clip is on the timeline. Click it for the sound.</p>
     </div>
     <figure class="short sound" id="demoBox">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
+      <video id="demo" data-lazy="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="Anthony&#x27;s 58-second tour of Textback, filmed on his screen and captioned: picking a style from the menu, typing a chat message by message, pasting a GIF of a puppet monkey into it, switching light to dark, turning on the message sounds, pressing RENDER and the clip landing on a Resolve timeline, adding reactions, pictures and more people, then the Discord and Terminal styles and the Textback card"></video>
       <button class="tag" type="button" id="soundBtn" aria-pressed="false">Sound off</button>
     </figure>
@@ -511,6 +513,22 @@
       });
     }, {rootMargin: "200px 0px", threshold: 0.15});
     vids.forEach(function (v) { io.observe(v); });
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field. Links carry

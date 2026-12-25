@@ -1,3 +1,5 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tellybox</title>
@@ -309,7 +311,7 @@
   .track .tag{grid-area:tag; letter-spacing:.06em; text-transform:none}
   /* The waveform under a row (build_landing.py, wave_svg): grey, with the played part in brand blue on top, clipped by
      the script; click or drag it to jump, arrow keys step 5 s. */
-  .track .wave{grid-area:bar; position:relative; display:block; height:34px; margin-top:10px; cursor:pointer; touch-action:none}
+  .track .wave{grid-area:bar; position:relative; display:block; height:34px; margin-top:10px; cursor:pointer; touch-action:pan-y}
   .track .wave svg{position:absolute; inset:0; width:100%; height:100%; fill:var(--edge)}
   .track .wave .played{position:absolute; inset:0; clip-path:inset(0 100% 0 0)}
   .track .wave .played svg{fill:var(--brand)}
@@ -680,7 +682,7 @@
   (function () {
     var btns = [].slice.call(document.querySelectorAll(".track .play[data-src]"));
     if (!btns.length) return;
-    var audio = new Audio(), now = null, at = new Map(), want = null;
+    var audio = new Audio(), now = null, at = new Map(), want = null, turn = 0;
     audio.preload = "none";
     function wave(b) { return b.parentNode.querySelector(".wave"); }
     function paint(b, f) {
@@ -704,23 +706,35 @@
       else if (audio.duration) audio.currentTime = f * audio.duration;
       else want = f;
       label(b, true);
-      var p = audio.play(); if (p && p.catch) p.catch(pause);
+      // Another row can take the player over before this one has loaded; the browser then refuses this play(), late.
+      var n = ++turn, p = audio.play(); if (p && p.catch) p.catch(function () { if (n === turn) pause(); });
     }
     audio.addEventListener("loadedmetadata", function () {
       if (want != null) { audio.currentTime = Math.min(want * audio.duration, audio.duration - 0.05); want = null; }
     });
     btns.forEach(function (b) {
       b.addEventListener("click", function () { if (now === b && !audio.paused) pause(); else play(b); });
-      var w = wave(b), dragging = false;
+      var w = wave(b), dragging = false, finger = null;
       function seek(e) {
         var r = w.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
         at.set(b, f); paint(b, f);
         if (now === b && audio.duration) audio.currentTime = f * audio.duration; else play(b, f);
       }
-      w.addEventListener("pointerdown", function (e) { dragging = true; w.setPointerCapture(e.pointerId); seek(e); });
-      w.addEventListener("pointermove", function (e) { if (dragging) seek(e); });
-      w.addEventListener("pointerup", function () { dragging = false; });
-      w.addEventListener("pointercancel", function () { dragging = false; });
+      // A mouse jumps at once. A finger may only be scrolling past, so it jumps on a tap or a sideways drag; when the
+      // browser takes the swipe to scroll the page, it says pointercancel. Some phones only let sound start as the
+      // finger lifts, or after the whole tap (click), so a jump that stayed silent is tried again there.
+      w.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "touch") { finger = e; return; }
+        dragging = true; w.setPointerCapture(e.pointerId); seek(e);
+      });
+      w.addEventListener("pointermove", function (e) {
+        var dx = finger ? Math.abs(e.clientX - finger.clientX) : 0;
+        if (dx > 6 && dx > Math.abs(e.clientY - finger.clientY)) dragging = true;
+        if (dragging) seek(e);
+      });
+      w.addEventListener("pointerup", function (e) { if (finger && (!dragging || now !== b)) seek(e); dragging = false; finger = null; });
+      w.addEventListener("pointercancel", function () { dragging = false; finger = null; });
+      w.addEventListener("click", function (e) { if (now !== b) seek(e); });
       w.addEventListener("keydown", function (e) {
         var dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
         if (!dir) return;

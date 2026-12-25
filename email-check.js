@@ -4,7 +4,9 @@
  * Kit cannot reach a mistyped address, so the download email never arrives and the person thinks the
  * page is broken (2026-09-29: an address ending ".comrm" bounced). This only suggests: the first submit
  * of a likely typo shows "Did you mean ...?", one click fixes and sends it, and submitting again sends
- * the address as typed. Every page with a Kit form loads it: <script src="/email-check.js" defer>.
+ * the address as typed. The one address it stops is one with no ending (anna@gmail): the server refuses those,
+ * and sends the browser back to /<tool>/?email=invalid, where the page now says so under the form.
+ * Every page with a Kit form loads it: <script src="/email-check.js" defer>.
  */
 (function () {
   // Real domains, never "corrected". Montreal-heavy list, so the .ca and .fr providers are here too.
@@ -14,7 +16,8 @@
     "yahoo.com", "yahoo.ca", "yahoo.fr", "yahoo.co.uk", "ymail.com", "rocketmail.com",
     "icloud.com", "me.com", "mac.com", "aol.com", "mail.com", "gmx.com", "gmx.de",
     "protonmail.com", "proton.me", "videotron.ca", "sympatico.ca", "bell.net", "rogers.com",
-    "shaw.ca", "telus.net", "orange.fr", "free.fr", "laposte.net", "sfr.fr", "qq.com", "163.com"
+    "shaw.ca", "telus.net", "orange.fr", "free.fr", "laposte.net", "sfr.fr", "qq.com", "163.com",
+    "foxmail.com", "email.com", "mailo.com", "yahoo.com.co"
   ];
   // Only these are offered as corrections: the big free providers, where a near miss is almost certainly a slip.
   var TARGETS = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "aol.com"];
@@ -41,14 +44,19 @@
     var user = email.slice(0, at), domain = email.slice(at + 1).toLowerCase().replace(/\.+$/, "");
     if (!domain || KNOWN.indexOf(domain) >= 0) return "";
     var base = domain.split(".")[0];
-    // gmail.con, hotmail.comrm: a provider name with a broken ending.
+    // gmail.con, hotmail.comrm: a provider name with a broken ending. Or with none: anna@gmail.
     for (var i = 0; i < TARGETS.length; i++) {
       var name = TARGETS[i].split(".")[0];
+      if (domain === name) return user + "@" + TARGETS[i];
       if ((base === name || distance(base, name) <= 1) && BAD_COM.test(domain)) return user + "@" + TARGETS[i];
     }
-    // gmial.com, hotmial.com: a near miss on the whole domain.
+    // hotmail.cl, outlook.cz, yahoo.ro: the same providers' own addresses in other countries.
+    if (/^(hotmail|outlook|yahoo)\.[a-z]{2}$/.test(domain)) return "";
+    // gmial.com, hotmial.com: a near miss on the whole domain. Not for live.com and aol.com, so short that real
+    // names (aon.com, nike.com) are as close to them as a slip is.
     var best = "", bestD = 3;
     for (var k = 0; k < TARGETS.length; k++) {
+      if (/^(live|aol)\./.test(TARGETS[k])) continue;
       var d = distance(domain, TARGETS[k]);
       if (d > 0 && d < bestD) { best = TARGETS[k]; bestD = d; }
     }
@@ -70,31 +78,44 @@
   }
 
   var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"], form[action*="/api/mail/subscribe"]');
+  var back = new URLSearchParams(location.search);
   for (var f = 0; f < forms.length; f++) (function (form) {
     var input = form.querySelector('input[name="email_address"]');
     if (!input) return;
-    var hint = null, accepted = "";
+    var hint = null, asked = "", askedAt = 0;
     function clear() { if (hint) { hint.parentNode.removeChild(hint); hint = null; } }
-    input.addEventListener("input", clear);
-    form.addEventListener("submit", function (e) {
-      var typed = input.value.trim(), fix = suggest(typed);
-      remember(typed);
-      if (!fix || typed === accepted) return;
-      e.preventDefault();
+    // The line under the form, made of texts and link buttons.
+    function say(parts) {
       clear();
       hint = document.createElement("p");
       hint.className = "email-hint";
       hint.setAttribute("role", "alert");
       hint.style.cssText = "margin:10px 0 0;font-size:0.95em";
-      var yes = linkButton(fix), no = linkButton("no, send it as typed");
-      hint.appendChild(document.createTextNode("Did you mean "));
-      hint.appendChild(yes);
-      hint.appendChild(document.createTextNode("? Or "));
-      hint.appendChild(no);
-      hint.appendChild(document.createTextNode("."));
-      yes.addEventListener("click", function () { input.value = fix; remember(fix); clear(); form.submit(); });
-      no.addEventListener("click", function () { accepted = typed; clear(); form.submit(); });
+      parts.forEach(function (part) { hint.appendChild(typeof part === "string" ? document.createTextNode(part) : part); });
       form.parentNode.insertBefore(hint, form.nextSibling);
+    }
+    input.addEventListener("input", clear);
+    form.addEventListener("submit", function (e) {
+      var typed = input.value.trim(), fix = suggest(typed);
+      var whole = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed); // the server's own rule
+      remember(typed);
+      // The second press sends it as typed. A double tap is still the first press: nobody has read the line yet.
+      if (whole && (!fix || (typed === asked && Date.now() - askedAt > 1000))) return;
+      e.preventDefault();
+      if (typed !== asked) { asked = typed; askedAt = Date.now(); }
+      if (!fix) return say(["That address is missing its ending, like .com or .ca."]);
+      var yes = linkButton(fix), no = linkButton("no, send it as typed");
+      yes.addEventListener("click", function () { input.value = fix; remember(fix); clear(); form.submit(); });
+      no.addEventListener("click", function () { clear(); form.submit(); });
+      say(whole ? ["Did you mean ", yes, "? Or ", no, "."] : ["Did you mean ", yes, "?"]);
     });
+    // Sent back by the server, which refused the address. Said once: the mark comes off the page's address, so a
+    // reload is a clean page, and anything else in it (?from=) stays.
+    if (form === forms[0] && back.get("email") === "invalid") {
+      say(["That email address did not go through. Check it and send it again."]);
+      form.scrollIntoView({ block: "center" });
+      back.delete("email");
+      history.replaceState(null, "", location.pathname + (String(back) ? "?" + back : "") + location.hash);
+    }
   })(forms[f]);
 })();

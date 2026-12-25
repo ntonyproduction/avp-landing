@@ -1,6 +1,8 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pixelito</title>
+<title>Pixelito: a 90s video game look for DaVinci Resolve and Premiere Pro</title>
 <meta name="description" content="A 90s video game look for DaVinci Resolve and Premiere Pro. Big square pixels, fewer colours, a checker dither and a choppy frame rate, dragged onto your footage. Free.">
 <meta property="og:title" content="Pixelito: a 90s video game look for DaVinci Resolve and Premiere Pro">
 <meta property="og:description" content="Drag it onto a clip and your footage looks like a 1990s console game. Free.">
@@ -146,14 +148,15 @@
 
   /* ---------------- demo: hosted here ---------------- */
   /* demo.mp4 and demo.jpg sit next to the page in avp-landing/pixelito/. Silent, looping and inline so phones
-     autoplay it (Anthony, 2026-09-26: "silent video on a loop just like shutterdrag"); preload=metadata keeps it from
+     autoplay it (Anthony, 2026-09-26: "silent video on a loop just like shutterdrag"); data-lazy keeps it from
      slowing the form above. 4:5, a crop of the 9:16 ads it is cut from (the skater, the car, the settings being
      changed): Anthony found the vertical took too much room (2026-09-27), and 4:5 is the squarest crop measured to
      keep every beat in frame (1:1 cut the skater's jump). It sits beside its heading the way Chatterbox's
      does rather than under it like Shutterdrag's 16:9. */
   .demo .shell{display:grid; grid-template-columns:1fr auto; gap:clamp(28px,5vw,72px); align-items:center}
   .demo .head{margin-bottom:0}
-  .short{position:relative; width:min(400px,100%); aspect-ratio:4/5; margin:0; border:1px solid var(--edge);
+  /* A fixed width: a percentage here, in the grid's auto column, is worked out from the clip's own width. */
+  .short{position:relative; width:400px; max-width:100%; aspect-ratio:4/5; margin:0; border:1px solid var(--edge);
     border-radius:6px; overflow:hidden; background:var(--panel)}
   .short video{display:block; width:100%; height:100%; object-fit:cover}
 
@@ -186,7 +189,7 @@
   footer b{color:var(--ink-dim)}
 
   @media (max-width:860px){
-    .hero .shell,.close .shell,.demo .shell{grid-template-columns:1fr}
+    .hero .shell,.close .shell,.demo .shell{grid-template-columns:minmax(0,1fr)}
     .short{margin-inline:auto}
     /* on a phone the form is the point, so it comes before the render rather than
        being pushed under a screen-filling image */
@@ -267,7 +270,7 @@
       <p>Drop it on, and the picture turns to big pixels, drops to 12 frames a second, and the grid jumps a few times a second, the way old consoles did. Then change it to taste: every slider shows the result as you move it.</p>
     </div>
     <figure class="short">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
+      <video id="demo" data-lazy="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="A clip with Pixelito off, then on"></video>
     </figure>
   </div>
@@ -363,6 +366,22 @@
     if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
       v.removeAttribute("autoplay"); v.pause(); v.controls = true;
     }
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field. Links carry

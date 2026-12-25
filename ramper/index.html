@@ -1,6 +1,8 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ramper</title>
+<title>Ramper: speed ramps for DaVinci Resolve Studio</title>
 <meta name="description" content="Speed ramps for DaVinci Resolve Studio. Pick a shape or drag the speed graph, and it goes on the clip as Resolve's own speed ramp, its length locked. Free.">
 <meta property="og:title" content="Ramper: speed ramps for DaVinci Resolve Studio">
 <meta property="og:description" content="33 speed ramp shapes, a graph you can drag, and the clip keeps its length. Resolve's own speed ramp, put on for you. Free.">
@@ -238,7 +240,7 @@
       <h2>Pick a shape. The clip plays it.</h2>
       <p>The whole tool in seven minutes: opening Ramper from Resolve, picking a shape, dragging the graph, putting the slow part on a marker. Click it to watch with sound.</p>
     </div>
-    <figure class="film" data-youtube="yOD-ut_99ME"><video src="walkthrough.mp4" poster="walkthrough.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video><button type="button" class="film-play" aria-label="Play the Ramper walkthrough with sound, 7 minutes, on YouTube"><span class="film-icon" aria-hidden="true"></span><span>Watch with sound <span class="on">7 min</span></span></button></figure>
+    <figure class="film" data-youtube="yOD-ut_99ME"><video data-lazy="walkthrough.mp4" poster="walkthrough.jpg" autoplay muted loop playsinline preload="metadata" aria-hidden="true"></video><button type="button" class="film-play" aria-label="Play the Ramper walkthrough with sound, 7 minutes, on YouTube"><span class="film-icon" aria-hidden="true"></span><span>Watch with sound <span class="on">7 min</span></span></button></figure>
   </div>
 </section>
 
@@ -274,7 +276,7 @@
       <p>Put a marker on your clip in Resolve (press M), then pick a shape. Its main moment lands right on that frame: fully slow, frozen, or the turn of a rewind.</p>
     </div>
     <figure class="tall">
-      <video src="marker.mp4" poster="marker.jpg" autoplay muted loop playsinline preload="metadata" aria-label="A marker dropped on a clip in Resolve with the M key, the Slow Down shape picked in Ramper, its speed curve slowing down onto the marker, and a car slowing on that frame"></video>
+      <video data-lazy="marker.mp4" poster="marker.jpg" autoplay muted loop playsinline preload="metadata" aria-label="A marker dropped on a clip in Resolve with the M key, the Slow Down shape picked in Ramper, its speed curve slowing down onto the marker, and a car slowing on that frame"></video>
     </figure>
   </div>
 </section>
@@ -368,6 +370,22 @@
       fig.appendChild(f);
       fig.style.cursor = "auto";
     });
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field (Textback's script).

@@ -1,6 +1,8 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paperboy</title>
+<title>Paperboy: the text match cut for any video editor</title>
 <meta name="description" content="The newspaper text match cut for any video editor. Type a phrase, press RENDER, and the clip lands on your timeline with its sound. Free.">
 <meta property="og:title" content="Paperboy: the text match cut for any video editor">
 <meta property="og:description" content="Your phrase, highlighted in the same spot on page after page, cut to the sound of paper. Free.">
@@ -124,7 +126,7 @@
   /* demo.mp4 and demo.jpg sit next to the page in avp-landing/paperboy/. A real clip from the app (web/make_sample.js),
      4:5 as Pixelito's demo is, beside its heading. Silent, looping and inline so phones autoplay it; a click turns
      its sound on, since the paper on every cut is half of the effect; a clip rendered with SOUND OFF gets no key and no
-     click (build_landing.py reads the file). preload=metadata keeps it from slowing the form.
+     click (build_landing.py reads the file). data-lazy keeps it from slowing the form.
      A fixed width, not min(400px,100%): a percentage in the grid's auto column resolved against the video's own
      864 px, so the box came out 302 px wide in one browser and sat 130 px low in another. */
   .demo .shell{display:grid; grid-template-columns:1fr auto; gap:clamp(28px,5vw,72px); align-items:center}
@@ -299,7 +301,7 @@
       <p>This is the clip RENDER wrote, untouched. 24 pages on STEADY with photos in them, "Paperboy" at the same height on every one, then the last page holding on a headline typed into the app. Click it for the sound: it comes in the clip, so there is nothing to line up.</p>
     </div>
     <figure class="short sound" id="demoBox">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
+      <video id="demo" data-lazy="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="A Paperboy clip: newspaper pages with vintage press photos cutting at a steady pace, the word Paperboy highlighted in the same place on each, ending on the headline &quot;Everyone is reading about Paperboy&quot;"></video>
       <button class="tag" type="button" id="soundBtn" aria-pressed="false">Sound off</button>
     </figure>
@@ -319,7 +321,7 @@
     <figure class="panelshot">
       <!-- Anthony's own screen recording (Resolve "AVP - Paperboy", Timeline 7, 2026-12-18; render in Dropbox
            AVP Tools\Paperboy\Material\Paperboy - page panel b-roll.mp4), cropped to the window, silent, looped -->
-      <video src="panel.mp4" poster="panel.jpg" width="1440" height="900" autoplay muted loop playsinline preload="metadata" aria-label="Someone clicking through Paperboy's controls: the pages change from light to dark paper, newspaper to simple text, the highlight changes colour, and the photos show in the pages"></video>
+      <video data-lazy="panel.mp4" poster="panel.jpg" width="1440" height="900" autoplay muted loop playsinline preload="metadata" aria-label="Someone clicking through Paperboy's controls: the pages change from light to dark paper, newspaper to simple text, the highlight changes colour, and the photos show in the pages"></video>
       <figcaption class="tag">Paperboy 1.6 <span class="on">&middot;</span> a screen recording, not a mock-up</figcaption>
     </figure>
     <ul class="trio">
@@ -342,7 +344,7 @@
       </figure>
     </div>
     <figure class="tall">
-      <video src="looks.mp4" poster="looks.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Paperboy clips with vintage press photos in the pages, in four looks one after the other: newspaper print, sepia, photocopy and cyanotype, the word Paperboy highlighted in the same place on every page"></video>
+      <video data-lazy="looks.mp4" poster="looks.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Paperboy clips with vintage press photos in the pages, in four looks one after the other: newspaper print, sepia, photocopy and cyanotype, the word Paperboy highlighted in the same place on every page"></video>
     </figure>
   </div>
 </section>
@@ -415,6 +417,22 @@
     }
     box.addEventListener("click", flip);
     show();
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field. Links carry

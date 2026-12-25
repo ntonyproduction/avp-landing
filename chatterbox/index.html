@@ -1,6 +1,8 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chatterbox</title>
+<title>Chatterbox: comment cards for DaVinci Resolve and Premiere Pro</title>
 <meta name="description" content="Social media comment cards for DaVinci Resolve and Premiere Pro. TikTok, YouTube, X, Instagram, Facebook, Twitch, Kick and YouTube Live chat, light and dark, typed straight into your editor. Free.">
 <meta property="og:title" content="Chatterbox: comment cards for DaVinci Resolve and Premiere Pro">
 <meta property="og:description" content="Type a comment in your editor and get the real card. Nine platforms, light and dark. Free.">
@@ -113,7 +115,8 @@
   .demo.lang .shell{grid-template-columns:min(440px,100%) minmax(0,1fr)}
   .short.square{aspect-ratio:1/1; width:min(440px,100%)}
   .langs{margin-top:16px; font-size:.86rem; line-height:1.7; color:var(--ink-faint)}
-  .short{position:relative; width:min(340px,100%); aspect-ratio:9/16; margin:0; border:1px solid var(--edge);
+  /* A fixed width: a percentage here, in the grid's auto column, is worked out from the clip's own width. */
+  .short{position:relative; width:340px; max-width:100%; aspect-ratio:9/16; margin:0; border:1px solid var(--edge);
     border-radius:6px; overflow:hidden; background:var(--panel)}
   .short video{display:block; width:100%; height:100%; object-fit:cover}
   .sound{
@@ -150,7 +153,7 @@
 
   @media (max-width:860px){
     .features,.platforms{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .hero .shell,.close .shell,.demo .shell,.demo.lang .shell{grid-template-columns:1fr}
+    .hero .shell,.close .shell,.demo .shell,.demo.lang .shell{grid-template-columns:minmax(0,1fr)}
     .short{margin-inline:auto}
     /* on a phone the form is the point, so it comes before the render */
     .render{max-width:300px; margin-inline:auto}
@@ -210,7 +213,7 @@
       <p>Drop Chatterbox on the timeline, pick the platform, type the name and the comment. The card is already there, sized for your frame, no export and no import.</p>
     </div>
     <figure class="short">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
+      <video id="demo" data-lazy="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="Chatterbox making a comment card in DaVinci Resolve"></video>
       <button class="sound" type="button" id="demo-sound" aria-pressed="false">Play with sound</button>
     </figure>
@@ -220,7 +223,7 @@
 <section class="demo lang">
   <div class="shell">
     <figure class="short square">
-      <video src="languages.mp4" poster="languages.jpg" autoplay muted loop playsinline preload="metadata"
+      <video data-lazy="languages.mp4" poster="languages.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="The same Chatterbox card switching its words between English, Spanish, Portuguese, French, German, Russian, Greek, Vietnamese and Polish"></video>
     </figure>
     <div class="head">
@@ -323,6 +326,22 @@
       b.textContent = "Mute"; b.setAttribute("aria-pressed", "true");
     });
     v.addEventListener("ended", function () { v.currentTime = 0; preview(); });
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field. Links carry

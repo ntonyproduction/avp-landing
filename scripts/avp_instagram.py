@@ -344,16 +344,28 @@ def commit_folder(rel: str, message: str) -> str:
 
     A push sends every local commit on main, and main publishes the site. So before anything is
     committed, this refuses if main already holds unpushed commits that touch anything outside the
-    folder (a launch page held back, say), and names them. It pushes only when the folder's own
-    commit is not on GitHub yet, so a re-run after a failed push still pushes, and a re-run with
-    the folder already there pushes nothing. The URLs are pinned to that commit: raw.githubusercontent
-    caches a /main/ path for five minutes, so an image re-staged at the same path could reach
-    Instagram as the old one, and a commit URL never changes."""
-    held = [f for f in git("diff", "--name-only", "@{u}..HEAD").splitlines() if not f.startswith(rel + "/")]
+    folder (a launch page held back, say), and names them. It also stops when GitHub's main has
+    commits this one lacks, because the push would be refused with the commit already made. It
+    pushes only when the folder's own commit is not on GitHub yet, so a re-run after a failed push
+    still pushes, and a re-run with the folder already there pushes nothing, behind or not. The
+    URLs are pinned to that commit: raw.githubusercontent caches a /main/ path for five minutes, so
+    an image re-staged at the same path could reach Instagram as the old one, and a commit URL
+    never changes."""
+    # @{u} is main as this computer last saw it, so ask GitHub first. If it cannot be reached, a push would say so.
+    git_ok("fetch", "-q", "origin", "main")
+    # Three dots: what changed here since the two parted. Two would also list what only GitHub changed.
+    held = [f for f in git("diff", "--name-only", "@{u}...HEAD").splitlines() if not f.startswith(rel + "/")]
     if held:
         sys.exit("main has unpushed commits that touch more than this post's images, and a push would "
                  "publish them too:\n" + git("log", "--format=  %h %s", "@{u}..HEAD")
                  + "\nPush or move those first, then run this again.")
+    behind = int(git("rev-list", "--count", "HEAD..@{u}"))
+    last = git("log", "-1", "--format=%H", "--", rel)
+    to_push = git("status", "--porcelain", "--", rel) or (last and not git_ok("merge-base", "--is-ancestor", last, "@{u}"))
+    if behind and to_push:
+        pull = "--rebase" if git("log", "--format=%h", "@{u}..HEAD") else "--ff-only"
+        sys.exit(f"main is {behind} commit{'s' if behind > 1 else ''} behind GitHub, so the push would be refused. "
+                 f"Run  git pull {pull}  first, then run this again.")
     git("add", "--", rel)
     if git("status", "--porcelain", "--", rel):
         git("commit", "-m", message, "--", rel)
@@ -757,8 +769,19 @@ def publish(creds: dict, container: str) -> str:
     print("publishing ...")
     media = graph("POST", f"{creds['ig_user_id']}/media_publish", creation_id=container,
                   access_token=creds["page_token"])["id"]
-    show(creds, media)
+    print(f"published: {media}")
+    read_back(lambda: show(creds, media), media)
     return media
+
+
+def read_back(show_it, post_id: str) -> None:
+    """Shows a post that has just gone out. It is live whatever this read answers, so a failed read says so and carries
+    on: ending as a failure would invite a second post."""
+    try:
+        show_it()
+    except (SystemExit, Exception):  # graph() and avp_threads.call() exit on any error
+        print("it IS live, but its link could not be read back: do not post it again. "
+              f"Look at it later with:  verify {post_id}")
 
 
 def cmd_publish(args) -> None:

@@ -7,15 +7,15 @@ updates it: a tool page rebuilt by its repo's build_landing.py moves to the new 
 That happened twice (Paperboy 1.2, 2026-10-19, and before it). Exits 1 and names each card that disagrees.
 
 It also checks the "Most downloaded" badge (the `top` class, 2026-11-08): among the free tools on the home page, the
-one with the most confirmed Kit subscribers on its tool tag must be the card wearing it, or this exits 1 and names
-the one that passed it. The Kit key is read from KIT_API_KEY or time-tracker's .env.local beside this repo, never
-printed; with no key or no network, that check says it was skipped and does not fail.
+one with the most confirmed people on our own email list must be the card wearing it, or this exits 1 and names the
+one that passed it. The numbers are the dashboard's, read from the Time Tracker (Kit's, until the forms left it in
+2026-12). Its key is TT_API_KEY, never printed; with no key or no network, that check says it was skipped and does not
+fail.
 """
 import json
 import os
 import re
 import sys
-import urllib.parse
 import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,35 +39,27 @@ for name, card in cards:
         print(f"ok  {name} v{card}")
 
 
-def kit_key():
-    if os.environ.get("KIT_API_KEY"):
-        return os.environ["KIT_API_KEY"]
-    for f in (".env.local", ".env"):
-        path = os.path.join(os.path.dirname(ROOT), "time-tracker", f)
-        if os.path.exists(path):
-            for line in open(path, encoding="utf-8"):
-                if line.startswith("KIT_API_KEY=") and line.split("=", 1)[1].strip().strip('"'):
-                    return line.split("=", 1)[1].strip().strip('"')
-    return None
+def tt_key():
+    key = os.environ.get("TT_API_KEY")   # set but empty: no key, on purpose
+    if key is None and sys.platform == "win32":
+        import winreg
+        try:
+            key = winreg.QueryValueEx(winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment"), "TT_API_KEY")[0]
+        except OSError:
+            pass
+    return key
 
 
-def kit_signups(key, tools):
-    # Confirmed subscribers per tool tag, as the daily email-list report counts them (time-tracker src/lib/kit.ts)
-    def get(path, **q):
-        req = urllib.request.Request("https://api.kit.com/v4" + path + "?" + urllib.parse.urlencode(q),
-                                     headers={"X-Kit-Api-Key": key, "Accept": "application/json",
-                                              "User-Agent": "avp-check-versions"})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return json.load(r)
-    ids, after = {}, None
-    while True:
-        d = get("/tags", per_page=1000, **({"after": after} if after else {}))
-        ids.update({t["name"]: t["id"] for t in d["tags"]})
-        if not d["pagination"]["has_next_page"]:
-            break
-        after = d["pagination"]["end_cursor"]
-    return {t: get(f"/tags/{ids[t]}/subscribers", per_page=1, include_total_count="true",
-                   status="active")["pagination"]["total_count"] for t in tools if t in ids}
+def signups(key, tools):
+    # Confirmed people per tool, as the dashboard counts them. Nothing else in the answer is kept or printed.
+    req = urllib.request.Request("https://time-tracker-production-0a32.up.railway.app/api/desk/stats",
+                                 headers={"x-api-key": key, "Accept": "application/json",
+                                          "User-Agent": "avp-check-versions"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        answer = json.load(r)
+    if answer.get("listSource") != "ours":
+        return {}
+    return {name.lower(): n for name, n in answer.get("byTag") or [] if name.lower() in tools}
 
 
 # One block per card: its classes, its name and whether its price says Free
@@ -77,16 +69,18 @@ badged = [re.search(r"<h2>([^<]+)</h2>", b).group(1) for c, b in blocks if " top
 if len(badged) > 1:
     bad.append("Most downloaded: on " + " and ".join(badged) + ", one card only")
 elif badged:
-    key = kit_key()
+    key = tt_key()
     if not key:
-        print(f"skip  Most downloaded ({badged[0]}): no Kit key here to check it with")
+        print(f"skip  Most downloaded ({badged[0]}): no TT_API_KEY here to check it with")
     else:
         try:
-            counts = kit_signups(key, [n.lower() for n in free])
-        except Exception as e:  # noqa: BLE001 - no network, Kit down: say so, never fail the push on it
+            counts = signups(key, [n.lower() for n in free])
+        except Exception as e:  # noqa: BLE001 - no network, server down: say so, never fail the push on it
             counts = None
-            print(f"skip  Most downloaded ({badged[0]}): Kit did not answer ({e.__class__.__name__})")
-        if counts:
+            print(f"skip  Most downloaded ({badged[0]}): the Time Tracker did not answer ({e.__class__.__name__})")
+        if counts == {}:
+            print(f"skip  Most downloaded ({badged[0]}): the Time Tracker had no counts from our own list")
+        elif counts:
             lead = max(counts, key=counts.get)
             mine = counts.get(badged[0].lower(), 0)
             if lead != badged[0].lower():

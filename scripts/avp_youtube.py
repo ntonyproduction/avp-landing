@@ -193,13 +193,36 @@ def build_body(entry: dict) -> dict:
 
 # ------------------------------------------------------------------------- upload ----
 def resume_offset(session: str, size: int):
+    """What YouTube has: the offset to go on from, the video's id when it has it all, or None."""
     requests = _requests()
     r = requests.put(session, headers={"Content-Length": "0",
                                        "Content-Range": f"bytes */{size}"}, timeout=120)
     if r.status_code == 308:
         rng = r.headers.get("Range")
         return int(rng.split("-")[1]) + 1 if rng else 0
+    if r.status_code in (200, 201):
+        return r.json()["id"]
+    if r.status_code >= 500:
+        raise RuntimeError(f"{r.status_code} from YouTube")
     return None
+
+
+def resume(session: str, size: int, sent: int, attempts: int, why) -> tuple[int | str, int]:
+    """After a failure: waits, then asks YouTube what arrived. Asking can fail too, and is then one more try. The
+    waits double from 2 seconds, 6 tries, so a line can be down for about two minutes. Gives resume_offset's answer
+    (`sent` when it has none) and the tries used."""
+    while True:
+        attempts += 1
+        if attempts > 6:
+            sys.exit(f"upload failed after 6 retries: {why}")
+        print(f"  {why}, retrying ({attempts}/6)", flush=True)
+        time.sleep(2 ** attempts)
+        try:
+            got = resume_offset(session, size)
+        except Exception as exc:  # noqa: BLE001 - any transport error is a failed try
+            why = exc
+            continue
+        return (sent if got is None else got), attempts
 
 
 def upload(entry: dict, token: str) -> str:
@@ -239,11 +262,10 @@ def upload(entry: dict, token: str) -> str:
                     "Content-Length": str(len(chunk)),
                     "Content-Range": f"bytes {sent}-{end}/{size}"}, timeout=600)
             except Exception as exc:  # noqa: BLE001 - any transport error resumes
-                attempts += 1
-                if attempts > 5:
-                    sys.exit(f"upload failed after 5 retries: {exc}")
-                print(f"  network error, retrying ({attempts}/5): {exc}", flush=True)
-                sent = resume_offset(session, size) or sent
+                sent, attempts = resume(session, size, sent, attempts, f"network error: {exc}")
+                if isinstance(sent, str):
+                    print(f"  100% - video id {sent}")
+                    return sent
                 continue
             if pr.status_code in (200, 201):
                 vid = pr.json()["id"]
@@ -256,11 +278,10 @@ def upload(entry: dict, token: str) -> str:
                 print(f"  {sent * 100 // size}%", end="\r", flush=True)
                 continue
             if pr.status_code in (500, 502, 503, 504):
-                attempts += 1
-                if attempts > 5:
-                    sys.exit(f"upload failed after 5 retries: {pr.status_code}")
-                time.sleep(2 ** attempts)
-                sent = resume_offset(session, size) or sent
+                sent, attempts = resume(session, size, sent, attempts, f"{pr.status_code} from YouTube")
+                if isinstance(sent, str):
+                    print(f"  100% - video id {sent}")
+                    return sent
                 continue
             sys.exit(f"upload failed: {pr.status_code} {pr.text[:500]}")
     sys.exit("upload loop ended without a video id")

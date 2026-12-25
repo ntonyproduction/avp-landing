@@ -1,6 +1,8 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Trawler</title>
+<title>Trawler: grab a clip or a sound from a link, straight into your edit</title>
 <meta name="description" content="Paste a link, drag across the waveform to pick your section, press HAUL. Only that section downloads, ready for any video editor. Free.">
 <meta property="og:title" content="Trawler: grab a clip or a sound from a link, straight into your edit">
 <meta property="og:description" content="Paste a link, pick the few seconds you need, and only those seconds download. Free, and it works with any editor.">
@@ -276,7 +278,7 @@
       <p>A real grab: a link pasted, a few seconds selected on the waveform, HAUL, and the clip in the edit.</p>
     </div>
     <figure class="short" id="demoBox" style="--demo-w:400px; --demo-ar:864/1080">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
+      <video id="demo" data-lazy="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="Trawler: a link pasted, a section selected on the waveform, and the grabbed clip landing in the editor"></video>
       
     </figure>
@@ -406,6 +408,22 @@
     function flip(e) { e.preventDefault(); v.muted = !v.muted; if (v.paused) v.play(); show(); }
     box.addEventListener("click", flip);
     show();
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field. Links carry

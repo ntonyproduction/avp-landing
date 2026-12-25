@@ -1,6 +1,8 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Flipbook</title>
+<title>Flipbook: a hand-drawn look for DaVinci Resolve and Premiere Pro</title>
 <meta name="description" content="A hand-drawn look for DaVinci Resolve and Premiere Pro. Drag it onto a sticker, a cut-out, an illustration or a title and its outline wobbles like it was redrawn by hand, about 8 times a second. Free.">
 <meta property="og:title" content="Flipbook: a hand-drawn look for DaVinci Resolve and Premiere Pro">
 <meta property="og:description" content="Drag it onto a still drawing and it looks animated by hand, frame by frame. Free.">
@@ -137,7 +139,7 @@
 
   /* ---------------- demo: hosted here ---------------- */
   /* demo.mp4 and demo.jpg sit next to the page in avp-landing/flipbook/. Muted, looping and inline so phones
-     autoplay it; preload=metadata keeps it from slowing the form above. It is organic ad 2 cut square
+     autoplay it; data-lazy keeps it from slowing the form above. It is organic ad 2 cut square
      (marketing/ai_video/landing_demo.py), as Shutterdrag's: two WITHOUT / WITH cards stacked are a square, so the
      heading sits ABOVE the clip and the clip gets up to 640 px, where a card is nearly a phone's width. */
   .demo .shell{display:grid; grid-template-columns:1fr; gap:clamp(20px,3vw,32px)}
@@ -247,15 +249,15 @@
     </div>
     <div class="boil">
       <figure>
-        <video src="boil-off.mp4" poster="boil-off.jpg" autoplay muted loop playsinline preload="metadata" aria-label="The drawing with Flipbook off: it does not move"></video>
+        <video data-lazy="boil-off.mp4" poster="boil-off.jpg" autoplay muted loop playsinline preload="metadata" aria-label="The drawing with Flipbook off: it does not move"></video>
         <figcaption class="tag">Off<small>A still picture.</small></figcaption>
       </figure>
       <figure>
-        <video src="boil-gentle.mp4" poster="boil-gentle.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Flipbook at Boil 1.5 and Size 100: the outline wobbles gently"></video>
+        <video data-lazy="boil-gentle.mp4" poster="boil-gentle.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Flipbook at Boil 1.5 and Size 100: the outline wobbles gently"></video>
         <figcaption class="tag">Gentle<small>Boil 1.5, Size 100.</small></figcaption>
       </figure>
       <figure>
-        <video src="boil-default.mp4" poster="boil-default.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Flipbook at its defaults, Boil 6 and Size 25: a strong, tight wobble"></video>
+        <video data-lazy="boil-default.mp4" poster="boil-default.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Flipbook at its defaults, Boil 6 and Size 25: a strong, tight wobble"></video>
         <figcaption class="tag"><span class="on">Default</span><small>Boil 6, Size 25.</small></figcaption>
       </figure>
     </div>
@@ -271,7 +273,7 @@
       <p>I use it on cartoon images, for the same reason I sometimes add camera shake to a static shot: a still picture gets boring fast, and a small effect makes it more fun to watch. Drop it on and the drawing starts to move. Every slider shows the result as you change it.</p>
     </div>
     <figure class="short">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
+      <video id="demo" data-lazy="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="A pencil drawing of a dog and a boy coming to life, without Flipbook on top and with it below"></video>
       <button class="sound" type="button" id="demo-sound" aria-pressed="false">Play with sound</button>
     </figure>
@@ -298,7 +300,7 @@
     <div class="other">
       <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBzdHlsZT0iZW5hYmxlLWJhY2tncm91bmQ6bmV3IDAgMCAyNDAgMjM0IiB2ZXJzaW9uPSIxLjEiIHZpZXdCb3g9IjAgMCAyNDAgMjM0IiB4bWw6c3BhY2U9InByZXNlcnZlIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8dGl0bGU+QWRvYmUgUHJlbWllcmUgUHJvIENDIGxvZ288L3RpdGxlPgo8c3R5bGUgdHlwZT0idGV4dC9jc3MiPgoJLnN0MHtmaWxsOiMwMDAwNUI7fQoJLnN0MXtmaWxsOiM5OTk5RkY7fQo8L3N0eWxlPgo8ZyBpZD0idmxwYSI+Cgk8ZyBpZD0idmxwYiI+CgkJPGcgaWQ9InZscGMiPgoJCQk8ZyBpZD0idmxwZCI+CgkJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNNDIuNSwwaDE1NUMyMjEsMCwyNDAsMTksMjQwLDQyLjV2MTQ5YzAsMjMuNS0xOSw0Mi41LTQyLjUsNDIuNWgtMTU1QzE5LDIzNCwwLDIxNSwwLDE5MS41di0xNDkgICAgICBDMCwxOSwxOSwwLDQyLjUsMHoiLz4KCQkJPC9nPgoJCTwvZz4KCTwvZz4KCTxnIGlkPSJ2bHBlIj4KCQk8ZyBpZD0idmxwZiI+CgkJCTxwYXRoIGNsYXNzPSJzdDEiIGQ9Im01NyAxNjR2LTEwM2MwLTAuNyAwLjMtMS4xIDEtMS4xIDEuNyAwIDMuMyAwIDUuNi0wLjEgMi40LTAuMSA0LjktMC4xIDcuNi0wLjJzNS42LTAuMSA4LjctMC4yIDYuMS0wLjEgOS4xLTAuMWM4LjIgMCAxNSAxIDIwLjYgMy4xIDUgMS43IDkuNiA0LjUgMTMuNCA4LjIgMy4yIDMuMiA1LjcgNy4xIDcuMyAxMS40IDEuNSA0LjIgMi4zIDguNSAyLjMgMTMgMCA4LjYtMiAxNS43LTYgMjEuM3MtOS42IDkuOC0xNi4xIDEyLjJjLTYuOCAyLjUtMTQuMyAzLjQtMjIuNSAzLjQtMi40IDAtNCAwLTUtMC4xcy0yLjQtMC4xLTQuMy0wLjF2MzIuMWMwLjEgMC43LTAuNCAxLjMtMS4xIDEuNGgtMC40LTE5Yy0wLjggMC0xLjItMC40LTEuMi0xLjN6bTIxLjgtODQuN3YzMy42YzEuNCAwLjEgMi43IDAuMiAzLjkgMC4yaDUuM2MzLjkgMCA3LjgtMC42IDExLjUtMS44IDMuMi0wLjkgNi0yLjggOC4yLTUuMyAyLjEtMi41IDMuMS01LjkgMy4xLTEwLjMgMC4xLTMuMS0wLjctNi4yLTIuMy04LjktMS43LTIuNi00LjEtNC42LTctNS43LTMuNy0xLjUtNy43LTIuMS0xMS44LTItMi42IDAtNC45IDAtNi44IDAuMS0yLTAuMS0zLjQgMC00LjEgMC4xeiIvPgoJCQk8cGF0aCBjbGFzcz0ic3QxIiBkPSJtMTQ3IDg1LjJoMTcuNWMxIDAgMS44IDAuNyAyLjEgMS42IDAuMyAwLjggMC41IDEuNiAwLjYgMi41IDAuMiAxIDAuNCAyLjEgMC41IDMuMSAwLjEgMS4xIDAuMiAyLjMgMC4yIDMuNiAzLTMuNSA2LjYtNi40IDEwLjctOC42IDQuNi0yLjYgOS45LTMuOSAxNS4yLTMuOSAwLjctMC4xIDEuMyAwLjQgMS40IDEuMXYwLjQgMTkuNWMwIDAuOC0wLjUgMS4xLTEuNiAxLjEtMy42LTAuMS03LjMgMC4yLTEwLjggMS0yLjkgMC42LTUuNyAxLjUtOC40IDIuNy0xLjkgMC45LTMuNyAyLjEtNS4xIDMuN3Y1MWMwIDEtMC40IDEuNC0xLjMgMS40aC0xOS43Yy0wLjggMC4xLTEuNS0wLjQtMS42LTEuMnYtMC40LTU1LjRjMC0yLjQgMC00LjktMC4xLTcuNXMtMC4xLTUuMi0wLjItNy44YzAtMi4zLTAuMi00LjUtMC40LTYuOC0wLjEtMC41IDAuMi0xIDAuNy0xLjEgMC0wLjEgMC4yLTAuMSAwLjMgMHoiLz4KCQk8L2c+Cgk8L2c+CjwvZz4KPC9zdmc+Cg==" alt="" width="34" height="34">
       <h3>In Premiere Pro: four presets</h3>
-      <p>Flipbook 8, Flipbook 12, Flipbook 8 Loop and Flipbook 8 Hold Frames, dragged onto the clip itself. Each is Premiere's own Turbulent Displace, set up and keyframed for you: the first one is the boil, the second the rough edge. The drawings run for five minutes from the start of the clip; on a longer clip, cut it and drag the preset onto the second part too.</p>
+      <p>Flipbook 8, Flipbook 12, Flipbook 8 Loop and Flipbook 8 Hold Frames, dragged onto the clip itself. Each is Premiere's own Turbulent Displace, set up and keyframed for you: the first one is the boil, the second the rough edge. The drawings run for five minutes from the start of the clip; on a longer clip, cut it there, delete the Flipbook effects from the second part and drag the preset onto it again.</p>
     </div>
   </div>
 </section>
@@ -376,6 +378,22 @@
       b.textContent = "Mute"; b.setAttribute("aria-pressed", "true");
     });
     v.addEventListener("ended", function () { v.currentTime = 0; preview(); });
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field. Links carry

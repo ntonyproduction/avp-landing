@@ -1,6 +1,13 @@
+<!doctype html>
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shutterdrag</title>
+<title>Shutterdrag: the slow shutter look for DaVinci Resolve</title>
+<meta name="description" content="The slow shutter look, on footage you already shot. Moving things leave soft streaks of light at a low, choppy frame rate, like a dragged shutter. For DaVinci Resolve, free or Studio.">
+<meta property="og:title" content="Shutterdrag: the slow shutter look for DaVinci Resolve">
+<meta property="og:description" content="Moving things leave soft streaks of light, like a dragged shutter. Drag it onto a clip and press play. Free.">
+<meta property="og:image" content="https://audiovisionproductions.ca/art/shutterdrag.jpg">
+<meta property="og:url" content="https://audiovisionproductions.ca/shutterdrag/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=IBM+Plex+Mono:wght@500;600&display=swap">
@@ -117,7 +124,7 @@
 
   /* ---------------- demo: a cut of the organic Short, hosted here ---------------- */
   /* demo.mp4 and demo.jpg sit next to the page in avp-landing/shutterdrag/. Muted, looping and
-     inline so phones autoplay it; preload=metadata keeps it from slowing the form above */
+     inline so phones autoplay it; data-lazy keeps it from slowing the form above */
   /* The heading sits ABOVE the clip rather than beside it: side by side, a 16:9 video and a
      paragraph fight for the same eye line and neither wins. Stacked, the clip also gets to be
      wider, which is what a streak needs. */
@@ -232,7 +239,7 @@
       <p>The same clip with the effect off and on. Streaks follow whatever moves, bright things streak the most, and Frame Hold gives it the stutter of a real slow shutter.</p>
     </div>
     <figure class="short">
-      <video id="demo" src="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
+      <video id="demo" data-lazy="demo.mp4" poster="demo.jpg" autoplay muted loop playsinline preload="metadata"
              aria-label="A glowing ball, then a car, without Shutterdrag on top and with it below"></video>
       <button class="sound" type="button" id="demo-sound" aria-pressed="false">Play with sound</button>
     </figure>
@@ -331,6 +338,22 @@
       b.textContent = "Mute"; b.setAttribute("aria-pressed", "true");
     });
     v.addEventListener("ended", function () { v.currentTime = 0; preview(); });
+  })();
+
+  // The clips load only when they come near the screen, so a visitor who never scrolls to them does not pay for them.
+  // From there the browser plays them as before (autoplay). With reduced motion asked for, they do not play by
+  // themselves: the posters show and controls appear.
+  (function () {
+    var clips = [].slice.call(document.querySelectorAll("video[data-lazy]"));
+    function load(v) { v.src = v.getAttribute("data-lazy"); }
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      clips.forEach(function (v) { v.removeAttribute("autoplay"); if (!v.hasAttribute("aria-hidden")) v.controls = true; });
+    }
+    if (!("IntersectionObserver" in window)) { clips.forEach(load); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { io.unobserve(s.target); load(s.target); } });
+    }, {rootMargin: "300px 0px"});
+    clips.forEach(function (v) { io.observe(v); });
   })();
 
   // Tags each signup with where the visitor came from, in Kit's "Source" custom field. Links carry

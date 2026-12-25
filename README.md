@@ -8,6 +8,16 @@ guessable URL with nothing checking who is asking.
 
 **Pushing to `main` publishes.** There is no build step and no staging site.
 
+## Fixes on branch claude/fixes-2026-12-24 (not built, not released)
+
+- *Buying:* the buyer's page is never blank, keeps asking for the key when one check gets lost, and no longer says an unpaid order was paid.
+- *Signing up:* the email check lets a second press through and catches `anna@gmail`; the thank-you pages say how to find the email and what to do when a computer blocks the installer.
+- *Tool pages:* clips load on scroll; Tellybox's previews no longer stop a scroll or each other; Velvox's dead button is gone under Reduce Motion; ended launch prices are out of the HTML (the home cards' countdown scripts are in the git history for the next launch); every page has a doctype, a language and a title that says what the tool does; the steps to type in Premiere (Titulo), to undo (Ramper) and to put a preset on again (Flipbook) are the ones that work.
+- *Scripts:* a live post is not reported as failed, picks work on both computers, a checkout behind GitHub is told to pull, a YouTube upload rides out a dropped line.
+- *Checked with* `node scripts/check_scripts.js` and `py -3 scripts/check_scripts.py` (new, nothing leaves the computer; run them before pushing a page or a posting script) and headless Edge at phone and computer widths.
+- *Before the next rebuild of a tool page:* the same edits go in that tool's `web/` templates, or the build undoes them. Tellybox's own page still has its launch price in the HTML until its next build.
+- *Still for a person:* Tellybox's previews on a real iPhone, a shared Cropduster link in a chat, the next real YouTube upload.
+
 ## Layout
 
 | Path | What it is |
@@ -107,11 +117,11 @@ tool that is months old.
 
 **The free tool with the most signups wears "★ Most downloaded"** (Anthony, 2026-11-08): the `top`
 class on its card, one card only, outlined so the filled NEW stays the louder badge (on a card that is
-both, it sits under NEW). "Most downloaded" is Kit's confirmed subscribers per tool tag, among the
+both, it sits under NEW). "Most downloaded" is the confirmed people per tool on our own list, among the
 cards priced Free; Textback had 1,908 on the day, Trawler 1,035 next. No number goes on the card, so
 it never goes stale. `scripts/check_versions.py` checks it before every push and fails when another
-free tool has passed the badged one; it reads the Kit key from `KIT_API_KEY` or time-tracker's
-`.env.local` beside this repo, and with neither it says "skip" rather than failing. Only these two
+free tool has passed the badged one; it reads the counts from the Time Tracker with `TT_API_KEY`,
+and without the key it says "skip" rather than failing. Only these two
 badges: a third kind of label is where the grid starts to look crowded.
 
 The **texture tool** is not on the hub at all. It had a card, the name was settled and briefly
@@ -185,7 +195,8 @@ Paste captions with a synthetic paste event and read them back; typing drops cha
 - **Only on `main` tracking `origin/main`**; anywhere else it refuses before writing a commit.
 - **It never publishes anything else.** A push sends every local commit on main, and main is the live
   site, so if main holds unpushed commits that touch anything outside the post's folder (a launch page
-  held back, say), it refuses before committing and names them. Push or move those first.
+  held back, say), it refuses before committing and names them. Push or move those first. If GitHub's main
+  has moved on, it says how far behind this one is and which `git pull` to run.
 - **It pushes only when the folder's own commit is not on GitHub yet**, so a retry after a failed
   push still pushes, and a re-run with the images already there pushes nothing.
 - **Instagram gets URLs pinned to that commit**, not `/main/` ones: GitHub caches a branch path for

@@ -109,7 +109,7 @@ function toolPage(address, answer) {
 
   const real = ("gmail.com hotmail.fr yahoo.co.uk videotron.ca hotmail.cl outlook.cl live.cl yahoo.cl hotmail.ch live.no hotmail.no " +
     "hotmail.cz outlook.cz yahoo.ro yahoo.no hotmail.it live.nl outlook.es yahoo.com.br yahoo.com.co foxmail.com email.com mailo.com aim.com aon.com " +
-    "ask.com axa.com nike.com love.com line.com audiovisionproductions.ca").split(" ");
+    "ask.com axa.com nike.com love.com line.com mozmail.com yopmail.com myyahoo.com audiovisionproductions.ca").split(" ");
   const flagged = real.filter((d) => domain(d));
   check("real addresses are left alone, whatever the country", !flagged.length, flagged.map((d) => `${d} -> ${domain(d)}`));
 

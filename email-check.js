@@ -20,7 +20,7 @@
     "icloud.com", "me.com", "mac.com", "aol.com", "mail.com", "gmx.com", "gmx.de",
     "protonmail.com", "proton.me", "videotron.ca", "sympatico.ca", "bell.net", "rogers.com",
     "shaw.ca", "telus.net", "orange.fr", "free.fr", "laposte.net", "sfr.fr", "qq.com", "163.com",
-    "foxmail.com", "email.com", "mailo.com", "yahoo.com.co"
+    "foxmail.com", "email.com", "mailo.com", "yahoo.com.co", "mozmail.com", "yopmail.com", "myyahoo.com"
   ];
   // Only these are offered as corrections: the big free providers, where a near miss is almost certainly a slip.
   var TARGETS = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "aol.com"];

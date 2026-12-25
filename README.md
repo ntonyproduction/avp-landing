@@ -15,7 +15,7 @@ guessable URL with nothing checking who is asking.
 - *Tool pages:* clips load on scroll; Tellybox's previews no longer stop a scroll or each other; Velvox's dead button is gone under Reduce Motion; ended launch prices are out of the HTML (the home cards' countdown scripts are in the git history for the next launch); every page has a doctype, a language and a title that says what the tool does; the steps to type in Premiere (Titulo), to undo (Ramper) and to put a preset on again (Flipbook) are the ones that work.
 - *Scripts:* a live post is not reported as failed, picks work on both computers, a checkout behind GitHub is told to pull, a YouTube upload rides out a dropped line.
 - *Checked with* `node scripts/check_scripts.js` and `py -3 scripts/check_scripts.py` (new, nothing leaves the computer; run them before pushing a page or a posting script) and headless Edge at phone and computer widths.
-- *Before the next rebuild of a tool page:* the same edits go in that tool's `web/` templates, or the build undoes them. Tellybox's own page still has its launch price in the HTML until its next build.
+- *Before the next rebuild of a tool page:* the same edits go in that tool's `web/` templates, or the build undoes them. Tellybox's launch price came out of the HTML by hand on 2026-12-25; its builder leaves it out too.
 - *Still for a person:* Tellybox's previews on a real iPhone, a shared Cropduster link in a chat, the next real YouTube upload.
 
 ## Layout

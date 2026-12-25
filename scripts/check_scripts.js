@@ -560,14 +560,13 @@ function fonts() {
 function prices() {
   const over = (html) => [...html.matchAll(/data-ends="([^"]+)"/g)].every((m) => Date.parse(m[1]) < Date.now());
   const words = (html) => html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "");
-  // Tellybox's own page gets this from its builder, with its next build.
-  for (const tool of ["sidekick", "titulo"]) {
+  for (const tool of ["sidekick", "tellybox", "titulo"]) {
     const html = read(path.join(tool, "index.html"));
     const boxes = [...html.matchAll(/<div class="offers([^"]*)" data-ends=/g)].map((m) => m[1]);
     if (!over(html)) { console.log(`skip  ${tool}: its launch price is still on`); continue; }
     const offers = [...html.matchAll(/data-launch="(\d+)" data-regular="(\d+)"[\s\S]*?<b class="now">\$(\d+)<\/b>/g)];
     check(`${tool}: the page says the regular price once the launch price is over`,
-      offers.length === boxes.length && boxes.length && boxes.every((css) => / regular\b/.test(css)) && offers.every((o) => o[3] === o[2]) &&
+      boxes.length && offers.length === html.split(' data-launch="').length - 1 && boxes.every((css) => / regular\b/.test(css)) && offers.every((o) => o[3] === o[2]) &&
       !words(html).includes("$" + offers[0][1] + " launch"), [boxes, offers.map((o) => o[3])]);
     const left = words(html).match(/[^.]*(launch price|\d+d \d\dh)[^.]*/i);
     check("  with no countdown or launch words left", !left, left && left[0].trim().slice(-120));

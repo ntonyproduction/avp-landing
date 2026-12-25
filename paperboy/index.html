@@ -253,6 +253,8 @@
   @media (max-width:860px){.marker .shell{grid-template-columns:minmax(0,1fr)} .tall{margin-inline:auto}}
   .close .spec{grid-template-columns:repeat(2,minmax(0,1fr))}
   @media (max-width:560px){.close .spec{grid-template-columns:minmax(0,1fr)}}
+  /* A long word or address breaks rather than run off a narrow phone (large text, or the page translated). */
+  h1{overflow-wrap:anywhere}
   /* Windows contrast themes take the highlight's colour away and leave its dark letters, on a black page. */
   @media (forced-colors:active){mark{color:CanvasText}}
 </style>

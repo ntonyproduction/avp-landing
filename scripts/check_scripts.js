@@ -598,7 +598,7 @@ function styles() {
   const lost = marked.filter((file) => !read(file).includes("@media (forced-colors:active){mark{color:CanvasText}}"));
   check("the highlighted words of a headline can be read in a Windows contrast theme", marked.length && !lost.length, [marked, lost]);
   // The headlines and addresses a phone cut off, with large text or the page translated.
-  const long = { "ramper/index.html": "h1", "tellybox/index.html": "h1", "sidekick/thanks/index.html": 'a[href^="mailto:"]' };
+  const long = { "paperboy/index.html": "h1", "ramper/index.html": "h1", "tellybox/index.html": "h1", "sidekick/thanks/index.html": 'a[href^="mailto:"]' };
   const cut = Object.keys(long).filter((file) => !read(file).includes(`\n  ${long[file]}{overflow-wrap:anywhere}\n`));
   check("a long word or address breaks on a narrow phone", !cut.length, cut);
   // editor.js puts its question in a box of class "contents". Without a style for it, the question sticks to the text above.

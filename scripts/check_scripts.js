@@ -823,6 +823,8 @@ function steps() {
     "cropduster": ["survives on every handset"],
     "chatterbox": ["The card scales to the frame, so", "position and zoom, or keep"],
     "shutterdrag": ["On a real edit", "any frame rate"],
+    "privacy": ["sends our emails and holds the email list", "come from Google Fonts", "until you unsubscribe or ask us to delete it"],
+    "data-deletion": ["the editor you told us and which tools you downloaded."],
   };
   const again = [];
   for (const page of Object.keys(untrue)) {

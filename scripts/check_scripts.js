@@ -815,6 +815,7 @@ function steps() {
     "ramper": ["how slow your footage can go before it starts to smear"],
     "titulo": ["Type in three boxes", "Type three lines"],
     "textback/thanks": ["Resolve Studio, to place it"],
+    "textback": ["58-second tour"],
     "paperboy/thanks": ["Resolve Studio, to place it"],
     "paperboy": ["the clip lands on your timeline with its sound", "<dd>Studio<small>"],
     "sidekick": ["Draw the box and that is exactly what fills the screen"],

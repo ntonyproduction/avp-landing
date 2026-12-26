@@ -808,16 +808,21 @@ function steps() {
   // Said until 2026-12-25, and not what the tool does. A page built again from a tool's older template brings them back.
   const untrue = {
     "pixelito/thanks": ["drop it on a clip with movement in it and press play"],
+    "pixelito": ["onto a clip in Resolve or Premiere"],
     "velvox/thanks": ["where to scan"],
     "velvox": ["nine stages, in this order"],
-    "ramper/thanks": ["(M in Resolve) and"],
+    "ramper/thanks": ["(M in Resolve) and", "Apple silicon &middot;"],
     "ramper": ["how slow your footage can go before it starts to smear"],
     "titulo": ["Type in three boxes", "Type three lines"],
     "textback/thanks": ["Resolve Studio, to place it"],
-    "paperboy": ["the clip lands on your timeline with its sound"],
+    "paperboy/thanks": ["Resolve Studio, to place it"],
+    "paperboy": ["the clip lands on your timeline with its sound", "<dd>Studio<small>"],
     "sidekick": ["Draw the box and that is exactly what fills the screen"],
     "trawler/thanks": ["to pick your section and press HAUL"],
-    "trawler": ["Trawler 1.2, as it opens"],
+    "trawler": ["Trawler 1.2, as it opens", "Video arrives as an H.264 MP4", "H.264 video up to the source's quality"],
+    "cropduster": ["survives on every handset"],
+    "chatterbox": ["The card scales to the frame, so", "position and zoom, or keep"],
+    "shutterdrag": ["On a real edit", "any frame rate"],
   };
   const again = [];
   for (const page of Object.keys(untrue)) {

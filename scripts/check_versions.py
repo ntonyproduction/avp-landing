@@ -1,10 +1,11 @@
-"""Checks that every tool card on the home page shows the same version as the tool's own page.
+"""Checks that every tool card on the home page shows the same version as the tool's own page and its latest.json.
 
     py -3 scripts/check_versions.py
 
 Run it before pushing any tool update. The home page's card chip ("v1.2") is written by hand and nothing else
 updates it: a tool page rebuilt by its repo's build_landing.py moves to the new version, the card stays behind.
-That happened twice (Paperboy 1.2, 2026-10-19, and before it). Exits 1 and names each card that disagrees.
+That happened twice (Paperboy 1.2, 2026-10-19, and before it). latest.json, where a tool has one, is what the app
+reads to say an update is out. Exits 1 and names each card that disagrees, or whose version cannot be read.
 
 It also checks the "Most downloaded" badge (the `top` class, 2026-11-08): among the free tools on the home page, the
 one with the most confirmed people on our own email list must be the card wearing it, or this exits 1 and names the
@@ -20,12 +21,21 @@ import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 home = open(os.path.join(ROOT, "index.html"), encoding="utf-8").read()
-cards = re.findall(r'<h2>([^<]+)</h2><span class="chips"><span class="chip">v([0-9.]+)<', home)
-if not cards:
+# One block per card: its classes and all that is in it
+blocks = re.findall(r'<a class="card([^"]*)"[^>]*>(.*?)</a>', home, re.S)
+if not blocks:
     sys.exit("no tool cards found on index.html: the card markup changed, so update this check")
 
 bad = []
-for name, card in cards:
+for _, block in blocks:
+    name = re.search(r"<h2>([^<]+)</h2>", block).group(1)
+    chip = re.search(r'<span class="chip">([^<]*)<', block)
+    if not chip or not re.fullmatch(r"v[0-9]+\.[0-9]+", chip.group(1)):
+        bad.append(f"{name}: its home card says {chip.group(1)!r}, not a version like v1.2" if chip
+                   else f"{name}: no version chip on its home card")
+        continue
+    card = chip.group(1)[1:]
+    latest = os.path.join(ROOT, name.lower(), "latest.json")
     page = os.path.join(ROOT, name.lower(), "index.html")
     if not os.path.exists(page):
         bad.append(f"{name}: no {name.lower()}/index.html to compare with")
@@ -35,6 +45,8 @@ for name, card in cards:
         bad.append(f"{name}: no version chip on its page")
     elif m.group(1) != card:
         bad.append(f"{name}: home card says v{card}, its page says v{m.group(1)}")
+    elif os.path.exists(latest) and json.load(open(latest, encoding="utf-8")).get("version") != card:
+        bad.append(f"{name}: its page says v{card}, {name.lower()}/latest.json does not")
     else:
         print(f"ok  {name} v{card}")
 
@@ -62,8 +74,6 @@ def signups(key, tools):
     return {name.lower(): n for name, n in answer.get("byTag") or [] if name.lower() in tools}
 
 
-# One block per card: its classes, its name and whether its price says Free
-blocks = re.findall(r'<a class="card([^"]*)"[^>]*>(.*?)</a>', home, re.S)
 free = [re.search(r"<h2>([^<]+)</h2>", b).group(1) for c, b in blocks if '<p class="price">Free</p>' in b]
 badged = [re.search(r"<h2>([^<]+)</h2>", b).group(1) for c, b in blocks if " top" in f" {c} "]
 if len(badged) > 1:

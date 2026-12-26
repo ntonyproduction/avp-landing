@@ -172,9 +172,7 @@ def cmd_post(args) -> None:
                 return
             cid = call("POST", f"{me['id']}/threads", creds["token"], media_type="TEXT",
                        text=text)["id"]
-        post_id = call("POST", f"{me['id']}/threads_publish", creds["token"], creation_id=cid)["id"]
-        print(f"published: {post_id}")
-        ig.read_back(lambda: show(creds["token"], post_id), post_id)
+        publish(creds["token"], me, cid)
     finally:
         if asset:
             ig.unstage_reel(asset)
@@ -227,12 +225,28 @@ def post_carousel(args, creds: dict, me: dict, text: str) -> None:
         cid = call("POST", f"{me['id']}/threads", creds["token"], media_type="CAROUSEL",
                    children=",".join(children), text=text)["id"]
         wait_ready(creds["token"], cid)
-        post_id = call("POST", f"{me['id']}/threads_publish", creds["token"], creation_id=cid)["id"]
-        print(f"published: {post_id}")
-        ig.read_back(lambda: show(creds["token"], post_id), post_id)
+        publish(creds["token"], me, cid)
     finally:
         for a in assets:
             ig.unstage_reel(a)
+
+
+def publish(token: str, me: dict, cid: str) -> None:
+    def send() -> str:
+        return call("POST", f"{me['id']}/threads_publish", token, creation_id=cid)["id"]
+    try:
+        post_id = send()
+    except (SystemExit, Exception) as e:  # call() exits on any error
+        ig.lost_answer(e, lambda: call("GET", cid, token, fields="status")["status"])
+        # Sent again once its container is PUBLISHED, it posts nothing and gives the id of the post that is up
+        # (Meta, "Threads API troubleshooting").
+        try:
+            post_id = send()
+        except (SystemExit, Exception):
+            print("  its link is on the profile")
+            return
+    print(f"published: {post_id}")
+    ig.read_back(lambda: show(token, post_id), post_id)
 
 
 def show(token: str, post_id: str) -> None:

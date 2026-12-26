@@ -239,7 +239,10 @@ def cmd_post(args) -> None:
         elif args.dry_run:
             print(f"dry run: would post text to @{me['username']}:\n{text}")
             return
-        post = call(creds, "POST", "tweets", json_body=body).get("data", {})
+        try:
+            post = call(creds, "POST", "tweets", json_body=body).get("data", {})
+        except (SystemExit, Exception) as e:  # call() exits on any error
+            sys.exit(f"{e}\nIt may be live all the same: look at x.com/{me['username']} before posting it again.")
         print(f"published: {post.get('id')}\n  https://x.com/{me['username']}/status/{post.get('id')}")
     finally:
         if tmp:

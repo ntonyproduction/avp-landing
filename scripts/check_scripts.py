@@ -2,9 +2,10 @@
 
     py -3 scripts/check_scripts.py
 
-Run it before pushing a change to avp_instagram.py, avp_threads.py, avp_youtube.py, ad_queue.py or check_versions.py.
-Nothing is posted and nothing leaves the computer: the answers of Instagram, Threads, YouTube and the Time Tracker are
-written here, and the queue file and git checkouts it uses are its own. Exits 1 and names each check that fails.
+Run it before pushing a change to avp_instagram.py, avp_threads.py, avp_facebook.py, avp_x.py, avp_youtube.py,
+ad_queue.py or check_versions.py. Nothing is posted and nothing leaves the computer: the answers of Instagram, Threads,
+Facebook, X, YouTube and the Time Tracker are written here, and the queue file and git checkouts it uses are its own.
+Exits 1 and names each check that fails.
 """
 import argparse
 import contextlib
@@ -24,8 +25,10 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ad_queue as queue  # noqa: E402
+import avp_facebook as facebook  # noqa: E402
 import avp_instagram as ig  # noqa: E402
 import avp_threads as threads  # noqa: E402
+import avp_x as x_com  # noqa: E402
 import avp_youtube as youtube  # noqa: E402
 
 bad = 0
@@ -39,53 +42,82 @@ def check(what, ok, got):
 
 # ---------------- avp_instagram.py, avp_threads.py: a post that is live but cannot be read back ----------------
 
-live, removed = [], []
-broken = set()          # which calls answer 500: "publish", "read"
+live, removed, asked, waits = [], [], [], []
+# What goes wrong. "publish" and "read" answer 500. "cut": the post goes up and its answer never comes. "error": it goes up
+# and a 500 comes back. "garbled": it goes up and the answer cannot be read. "status": its container cannot be read then either.
+broken = set()
 
 
 class Answer:
+    content = b"{}"
+
     def __init__(self, body, code=200):
         self.body, self.status_code, self.ok, self.text = body, code, code < 400, str(body)
 
     def json(self):
+        if self.body is None:
+            raise ValueError("Expecting value: line 1 column 1 (char 0)")
         return self.body
 
 
-def request(method, url, **_):
+def request(method, url, data=None, **_):
     last = url.split("/")[-1]
+    asked.append(last)
     down = Answer({"error": {"message": "Please retry your request later."}}, 500)
-    if last in ("media_publish", "threads_publish"):
+    if last in ("video_reels", "video_stories") and data["upload_phase"] == "start":
+        return Answer({"video_id": "888", "upload_url": "https://example.test/upload"})
+    if last in ("media_publish", "threads_publish", "video_reels", "video_stories", "tweets"):
         if "publish" in broken:
             return down
+        if last == "threads_publish" and live:      # Meta: the same container sent again posts nothing and gives the id
+            return Answer({"id": "777"})
         live.append(last)
-        return Answer({"id": "777"})
+        if "cut" in broken:
+            raise OSError("Read timed out.")
+        if "garbled" in broken:
+            return Answer(None)
+        return down if "error" in broken else Answer({"id": "777", "success": True, "data": {"id": "777"}})
     if last == "777":
         return down if "read" in broken else Answer({"id": "777", "permalink": "https://example.test/post/abc"})
     if last in ("media", "threads"):
         return Answer({"id": "55"})
     if last == "55":
-        return Answer({"status_code": "FINISHED", "status": "FINISHED"})
+        code = "PUBLISHED" if live else "FINISHED"
+        return down if live and "status" in broken else Answer({"status_code": code, "status": code})
+    if last == "888":
+        return Answer({"status": {"uploading_phase": {"status": "complete"}}, "permalink_url": "/reel/888", "published": bool(live)})
+    if last == "2":
+        return Answer({"id": "2", "name": facebook.PAGE_NAME})
+    if "x.com" in url:
+        return Answer({"data": {"id": "1", "username": x_com.PINNED_USERNAME}})
     return Answer({"id": "1", "username": "audiovisionproductions"})
 
 
 class Net:
     RequestException = OSError
     request = staticmethod(request)
+    post = staticmethod(lambda url, **_: Answer({}))
 
 
-ig.requests = threads.requests = Net
+ig.requests = threads.requests = facebook.requests = x_com.requests = Net
+ig.time = types.SimpleNamespace(sleep=waits.append, time=time.time, strftime=time.strftime)
 ig.load = lambda: {"ig_user_id": "1", "page_token": "t", "page_id": "2"}
 threads.load = lambda: {"token": "t", "saved_at": time.time()}
+x_com.load = lambda: dict.fromkeys(("consumer_key", "consumer_secret", "access_token", "access_secret"), "k")
+x_com.x_copy, x_com.upload_video = (lambda video: video), (lambda *_: "m1")
 ig.stage_reel = lambda video: ("https://example.test/a.mp4", "a.mp4")
 ig.unstage_reel = removed.append
 ig.url_live = ig.probe_video = lambda _: None
+staging = ig.require_main, ig.check_cover, ig.stage_cover
+ig.require_main, ig.check_cover, ig.stage_cover = (lambda: None), (lambda _: (1080, 1920)), (lambda *_: "https://example.test/c.jpg")
 
 folder = tempfile.TemporaryDirectory()
 video = os.path.join(folder.name, "a.mp4")
 open(video, "wb").close()
 common = dict(video=video, caption="c", text="c", caption_file=None, cover=None, slug=None, trial=None, timeout=5,
-              dry_run=False, stop_before_publish=False, keep_asset=False, item=None)
+              dry_run=False, stop_before_publish=False, keep_asset=False, item=None, at=None, image=None)
 posts = (("an Instagram reel", ig.cmd_post_reel, {}),
+         ("an Instagram reel with a cover", ig.cmd_post_reel, {"cover": video}),
          ("an Instagram story", ig.cmd_post_story, {}),
          ("a Threads video", threads.cmd_post, {}),
          ("a Threads carousel", threads.cmd_post, {"item": [video, video]}))
@@ -94,8 +126,8 @@ posts = (("an Instagram reel", ig.cmd_post_reel, {}),
 def run(post, extra, *down):
     broken.clear()
     broken.update(down)
-    live.clear()
-    removed.clear()
+    for seen in (live, removed, asked, waits):
+        seen.clear()
     said = io.StringIO()
     try:
         with contextlib.redirect_stdout(said):
@@ -103,6 +135,8 @@ def run(post, extra, *down):
         return None, said.getvalue()
     except SystemExit as e:
         return str(e.code), said.getvalue()
+    except ValueError as e:  # a script that stops on its own error says none of its own words
+        return repr(e), said.getvalue()
 
 
 for name, post, extra in posts:
@@ -116,6 +150,32 @@ for name, post, extra in posts:
 
     failed, said = run(post, extra, "publish")
     check(f"{name} that did not go out still ends as a failure", bool(failed) and not live, failed)
+    check("  after asking for a minute whether it went up", sum(waits) == 60, waits)
+
+    for how in ("cut", "error", "garbled"):
+        failed, said = run(post, extra, how)
+        check(f"{name} that is live but whose answer was lost ({how}) does not end as a failure", not failed and len(live) == 1 and
+              "a.mp4" in removed and "" not in asked, (failed, live, removed, asked))
+        check("  it says not to post it again, and where it is", "do not post it again" in said and "retry" not in said and
+              ("example.test/post/abc" in said if "Threads" in name else "on the profile" in said), said)
+
+    failed, said = run(post, extra, "cut", "status")
+    check(f"{name} that went up where nobody can say so ends as a failure, and says to look first",
+          "It may be live all the same: look at the profile before posting it again" in str(failed) and
+          "without re-uploading" not in said, (failed, said))
+
+# Facebook and X cannot be asked afterwards, so a lost answer ends as a failure that says where to look.
+for name, post, where in (("a Facebook reel", facebook.cmd_post_reel, "Look at the Page before posting it again"),
+                          ("a Facebook story", facebook.cmd_post_story, "Look at the Page before posting it again"),
+                          ("an X post", x_com.cmd_post, "before posting it again")):
+    failed, said = run(post, {})
+    check(f"{name} goes out", not failed and len(live) == 1, (failed, said))
+    for how in ("cut", "error", "garbled"):
+        failed, said = run(post, {}, how)
+        check(f"{name} whose answer was lost ({how}) says it may be live, and to look before posting it again",
+              where in str(failed) and "live" in failed and len(live) == 1 and
+              ("published=True" in said or name == "an X post"), (failed, said))
+ig.require_main, ig.check_cover, ig.stage_cover = staging
 
 broken.add("read")
 try:

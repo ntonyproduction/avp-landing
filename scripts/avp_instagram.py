@@ -624,7 +624,7 @@ def cmd_post_reel(args) -> None:
             return
         media = publish(creds, container)
         published = True
-        if cover_url:
+        if cover_url and media:
             # Read back what Instagram actually uses. Informational only: the reel is already
             # live, so a failed read must not look like a failed post and invite a second one.
             got = try_graph("GET", media, fields="thumbnail_url", access_token=creds["page_token"])
@@ -632,11 +632,11 @@ def cmd_post_reel(args) -> None:
             print(f"  cover as Instagram serves it: {thumb or 'could not be read back; look at the reel'}")
     finally:
         # Instagram keeps its own copy once the container is FINISHED, so the asset has
-        # done its job. Leave it only when the post did not go out, so a retry has a URL.
+        # done its job. Leave it only when the post did not go out: Instagram may still be reading it.
         if published and not args.keep_asset:
             unstage_reel(asset)
         elif not published:
-            print(f"\nleaving {asset} staged so you can retry without re-uploading.")
+            print(f"\nleaving {asset} staged. Another try uploads its own copy.")
             print(f"remove it with:  gh release delete-asset {REEL_TAG} {asset} --yes")
 
 
@@ -665,12 +665,13 @@ def cmd_post_story(args) -> None:
         container_ready(creds, container, timeout=args.timeout)
         media = publish(creds, container)
         published = True
-        print(f"story published: {media}")
+        if media:
+            print(f"story published: {media}")
     finally:
         if published:
             unstage_reel(asset)
         else:
-            print(f"\nleaving {asset} staged so you can retry without re-uploading.")
+            print(f"\nleaving {asset} staged. Another try uploads its own copy.")
 
 
 # --------------------------------------------------------------------------- publish
@@ -766,12 +767,34 @@ def _post_containers(args, creds: dict, items: list, urls: list, caption: str) -
 
 
 def publish(creds: dict, container: str) -> str:
+    """The post's id, or "" when it is live but the answer that held the id was lost."""
     print("publishing ...")
-    media = graph("POST", f"{creds['ig_user_id']}/media_publish", creation_id=container,
-                  access_token=creds["page_token"])["id"]
+    try:
+        media = graph("POST", f"{creds['ig_user_id']}/media_publish", creation_id=container,
+                      access_token=creds["page_token"])["id"]
+    except (SystemExit, Exception) as e:  # graph() exits on any error
+        lost_answer(e, lambda: graph("GET", container, fields="status_code",
+                                     access_token=creds["page_token"])["status_code"])
+        print("  its link is on the profile")
+        return ""
     print(f"published: {media}")
     read_back(lambda: show(creds, media), media)
     return media
+
+
+def lost_answer(error, status) -> None:
+    """The publish call failed or was never answered. The post can be up all the same, and then its container says
+    PUBLISHED: this returns once it does. Anything else ends as a failure, but without inviting a second post."""
+    print("  no clear answer; asking for up to a minute whether it went up all the same ...")
+    for wait in (0, 15, 15, 15, 15):
+        time.sleep(wait)
+        try:
+            if status() == "PUBLISHED":
+                print("it IS live, only the answer was lost: do not post it again.")
+                return
+        except (SystemExit, Exception):  # a status that cannot be read says nothing
+            pass
+    sys.exit(f"{error}\nIt may be live all the same: look at the profile before posting it again.")
 
 
 def read_back(show_it, post_id: str) -> None:

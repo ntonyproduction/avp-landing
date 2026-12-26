@@ -1,12 +1,14 @@
-/* Catches the common typos in an email address before the signup form posts it (Kit's, or
- * time-tracker's /api/mail/subscribe for a tool that has left Kit).
+/* Catches the common typos in an email address before a tool page's sign-up form is sent.
  *
- * Kit cannot reach a mistyped address, so the download email never arrives and the person thinks the
+ * No email reaches a mistyped address, so the download never arrives and the person thinks the
  * page is broken (2026-09-29: an address ending ".comrm" bounced). This only suggests: the first submit
  * of a likely typo shows "Did you mean ...?", one click fixes and sends it, and submitting again sends
  * the address as typed. The one address it stops is one with no ending (anna@gmail): the server refuses those,
  * and sends the browser back to /<tool>/?email=invalid, where the page now says so under the form.
- * Every page with a Kit form loads it: <script src="/email-check.js" defer>.
+ *
+ * It also sends the form, and opens the download page itself (send, below), so the visitor gets the tool even when
+ * the server cannot answer.
+ * Every page with a sign-up form loads it: <script src="/email-check.js" defer>.
  */
 (function () {
   // Real domains, never "corrected". Montreal-heavy list, so the .ca and .fr providers are here too.
@@ -17,7 +19,7 @@
     "icloud.com", "me.com", "mac.com", "aol.com", "mail.com", "gmx.com", "gmx.de",
     "protonmail.com", "proton.me", "videotron.ca", "sympatico.ca", "bell.net", "rogers.com",
     "shaw.ca", "telus.net", "orange.fr", "free.fr", "laposte.net", "sfr.fr", "qq.com", "163.com",
-    "foxmail.com", "email.com", "mailo.com", "yahoo.com.co"
+    "foxmail.com", "email.com", "mailo.com", "yahoo.com.co", "mozmail.com", "yopmail.com", "myyahoo.com"
   ];
   // Only these are offered as corrections: the big free providers, where a near miss is almost certainly a slip.
   var TARGETS = ["gmail.com", "hotmail.com", "outlook.com", "yahoo.com", "icloud.com", "live.com", "aol.com"];
@@ -77,6 +79,40 @@
     try { sessionStorage.setItem("avp_email", email.trim()); sessionStorage.removeItem("avp_editor_asked"); } catch (e) {}
   }
 
+  /* Sends the form, then opens the download page whatever the server answered. A browser that posts the form itself is
+   * left on a bare error page when the server is away or refuses the form, and never gets to the tool. The page waits 4
+   * seconds at the most, and a second press meanwhile does nothing.
+   * When the form cannot leave at all (no line, or something blocks it), this page stays and says so: the download page
+   * speaks of an email, and none would come. */
+  function send(form, say) {
+    if (form.sending) return;
+    var button = form.querySelector("button"), words = button.textContent, gone = false, page, still;
+    function ready() { clearTimeout(still); form.sending = false; button.textContent = words; }
+    function stay() {
+      var link = document.createElement("a");
+      link.href = page;
+      link.textContent = "open the download page";
+      link.style.color = "inherit";
+      ready();
+      say(["That did not go through. Press again, or ", link, "."]);
+    }
+    // An app's own browser can stay on this page when the next one does not load. After 8 seconds the button comes back.
+    function open() { if (!gone) { gone = true; location.href = page; still = setTimeout(stay, 8000); } }
+    // A browser may drop the form's answer as the page changes. That is no failure.
+    function lost() { if (!gone) { gone = true; stay(); } }
+    try {
+      var tool = new URL(form.action).searchParams.get("tool");
+      if (!tool) return form.submit(); // another list's form: which page comes next is that list's to say
+      page = "/" + tool + "/thanks/";
+      fetch(form.action, { method: "POST", mode: "no-cors", keepalive: true, body: new URLSearchParams(new FormData(form)) }).then(open, lost);
+    } catch (e) { return form.submit(); } // a browser too old for this posts it itself, as before
+    form.sending = true;
+    button.textContent = "Sending...";
+    setTimeout(open, 4000);
+    // Back from the download page can show this one just as it was left.
+    window.addEventListener("pageshow", function (e) { if (e.persisted) ready(); });
+  }
+
   var forms = document.querySelectorAll('form[action*="app.kit.com/forms/"], form[action*="/api/mail/subscribe"]');
   var back = new URLSearchParams(location.search);
   for (var f = 0; f < forms.length; f++) (function (form) {
@@ -99,14 +135,14 @@
       var typed = input.value.trim(), fix = suggest(typed);
       var whole = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(typed); // the server's own rule
       remember(typed);
-      // The second press sends it as typed. A double tap is still the first press: nobody has read the line yet.
-      if (whole && (!fix || (typed === asked && Date.now() - askedAt > 1000))) return;
       e.preventDefault();
+      // The second press sends it as typed. A double tap is still the first press: nobody has read the line yet.
+      if (whole && (!fix || (typed === asked && Date.now() - askedAt > 1000))) { clear(); return send(form, say); }
       if (typed !== asked) { asked = typed; askedAt = Date.now(); }
       if (!fix) return say(["That address is missing its ending, like .com or .ca."]);
       var yes = linkButton(fix), no = linkButton("no, send it as typed");
-      yes.addEventListener("click", function () { input.value = fix; remember(fix); clear(); form.submit(); });
-      no.addEventListener("click", function () { clear(); form.submit(); });
+      yes.addEventListener("click", function () { input.value = fix; remember(fix); clear(); send(form, say); });
+      no.addEventListener("click", function () { clear(); send(form, say); });
       say(whole ? ["Did you mean ", yes, "? Or ", no, "."] : ["Did you mean ", yes, "?"]);
     });
     // Sent back by the server, which refused the address. Said once: the mark comes off the page's address, so a

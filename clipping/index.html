@@ -62,6 +62,13 @@
     transition:border-color .2s,color .2s;
   }
   .nav-cta:hover{border-color:var(--blue);color:var(--blue);}
+  /* On a phone the name takes two lines, so that the button fits beside it. */
+  @media(max-width:460px){
+    .nav-inner{padding:16px;gap:12px;}
+    .logo{display:block;position:relative;max-width:200px;padding-left:47px;line-height:17px;}
+    .logo-img{position:absolute;left:0;top:0;}
+    .nav-cta{white-space:nowrap;}
+  }
 
   /* ---------- Hero ---------- */
   .hero{padding:104px 0 72px;position:relative;overflow:hidden;}
@@ -138,9 +145,9 @@
   .seg-tag::before{content:"";display:inline-block;width:18px;height:1px;background:#c9c9cf;vertical-align:middle;margin-right:8px;}
   .chart-note{margin-top:30px;padding-top:22px;border-top:1px solid var(--line);color:var(--gray);font-size:15px;max-width:760px;}
   .chart-note b{color:var(--ink);}
+  @media(max-width:800px){.seg-tag{display:none;}} /* no room for it there: it ran out of the page */
   @media(max-width:640px){
     .chart-card{padding:26px 18px;}
-    .seg-tag{display:none;}
     .bar-group{width:130px;}
   }
 

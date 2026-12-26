@@ -1,5 +1,5 @@
 /* Runs the site's own scripts against a small stand-in page and checks what a visitor gets. At the end, checks of
- * the words on the pages.
+ * the words and the links on the pages.
  *
  *     node scripts/check_scripts.js
  *
@@ -50,18 +50,19 @@ function element(tag, extra) {
 
 const SOURCE = read("email-check.js");
 
-// A tool page with its two forms, opened at `address`.
-function toolPage(address) {
+// A tool page with its two forms, opened at `address`. With an `answer` (what the server gives back) the browser can
+// fetch: page.went is where the visitor is taken, page.wait() lets the time run out, and page.back() is the way back.
+function toolPage(address, answer) {
   let now = 1000;
   const page = { sent: [], forms: [], tab: {}, url: new URL("https://example.test" + (address || "/flipbook/")) };
   for (let i = 0; i < 2; i++) {
-    const box = element("div"), input = element("input", { value: "" });
+    const box = element("div"), input = element("input", { value: "" }), button = element("button", { text: "Send the download" });
     const form = box.appendChild(element("form", {
-      querySelector: () => input,
+      querySelector: (what) => (what === "button" ? button : input),
       submit() { page.sent.push(input.value); },
     }));
     box.appendChild(element("p", { text: "Unsubscribe from any email." }));
-    page.forms.push({ box, form, input });
+    page.forms.push({ box, form, input, button });
   }
   const store = { setItem: (k, v) => { page.tab[k] = v; }, removeItem: (k) => { delete page.tab[k]; }, getItem: (k) => page.tab[k] || null };
   const FakeDate = { now: () => now };
@@ -75,6 +76,21 @@ function toolPage(address) {
     history: { replaceState: (state, title, to) => { page.url.href = new URL(to, page.url).href; } },
     sessionStorage: store, URLSearchParams, Date: FakeDate,
   };
+  if (answer) {
+    const later = new Map(), shown = [];
+    let timers = 0;
+    page.went = [];
+    page.wait = () => { const due = [...later.values()]; later.clear(); due.forEach((fn) => fn()); };
+    page.back = () => shown.forEach((fn) => fn({ persisted: true }));
+    Object.assign(sandbox, {
+      URL, addEventListener: (type, fn) => shown.push(fn),
+      setTimeout: (fn) => { later.set(++timers, fn); return timers; }, clearTimeout: (id) => later.delete(id),
+      FormData: function () { return [["email_address", page.forms[0].input.value]]; },
+      fetch: (to, o) => { page.sent.push(new URLSearchParams(o.body).get("email_address")); return answer(); },
+      location: { search: page.url.search, set href(to) { page.went.push(to); } },
+    });
+    page.forms.forEach((f) => { f.form.action = "https://server.test/api/mail/subscribe?tool=flipbook"; });
+  }
   sandbox.window = sandbox;
   vm.runInNewContext(SOURCE, sandbox);
   page.suggest = sandbox.avpEmailSuggest;
@@ -96,7 +112,7 @@ function toolPage(address) {
 
   const real = ("gmail.com hotmail.fr yahoo.co.uk videotron.ca hotmail.cl outlook.cl live.cl yahoo.cl hotmail.ch live.no hotmail.no " +
     "hotmail.cz outlook.cz yahoo.ro yahoo.no hotmail.it live.nl outlook.es yahoo.com.br yahoo.com.co foxmail.com email.com mailo.com aim.com aon.com " +
-    "ask.com axa.com nike.com love.com line.com audiovisionproductions.ca").split(" ");
+    "ask.com axa.com nike.com love.com line.com mozmail.com yopmail.com myyahoo.com audiovisionproductions.ca").split(" ");
   const flagged = real.filter((d) => domain(d));
   check("real addresses are left alone, whatever the country", !flagged.length, flagged.map((d) => `${d} -> ${domain(d)}`));
 
@@ -169,6 +185,59 @@ function toolPage(address) {
   check("an ordinary visit says nothing", toolPage("/flipbook/?from=tiktok").hint() === "" && toolPage().url.search === "");
 }
 
+// The server can be away for a moment, or refuse the form. The visitor still gets the tool, and two quick presses send
+// one form. When the form cannot leave at all, the page stays: the download page speaks of an email that would not come.
+async function refused() {
+  const settled = () => new Promise((done) => setImmediate(done));
+  const lost = "That did not go through. Press again, or open the download page.";
+  const now = (page) => [page.hint(), page.forms[0].button.textContent, page.went.length, page.sent.length].join(" | ");
+  const start = async (answer) => {
+    const page = toolPage("/flipbook/", answer);
+    page.type("anna@gmail.com");
+    page.press();
+    page.press(300);
+    await settled();
+    return page;
+  };
+  let drop, line = false;
+  const server = { answers: () => Promise.resolve({}), "never answers": () => new Promise((done, no) => { drop = no; }) };
+  for (const name of Object.keys(server)) {
+    const page = await start(server[name]);
+    if (name === "never answers") page.wait();
+    check(`when the server ${name}, the form is sent once and the download page opens`,
+      page.sent.join() === "anna@gmail.com" && page.went.join() === "/flipbook/thanks/", [page.sent, page.went]);
+    if (name === "never answers") {
+      drop(new Error("the page is changing"));
+      await settled();
+      check("  and a browser that drops the form as the page changes says nothing", now(page) === " | Sending... | 1 | 1", now(page));
+    }
+    page.back();
+    page.wait();
+    check("  and Back shows the page as it was", now(page) === " | Send the download | 1 | 1", now(page));
+  }
+
+  let page = await start(() => (line ? Promise.resolve({}) : Promise.reject(new Error("no line"))));
+  page.wait();
+  check("when the form cannot leave, the page stays and says so, with the download page one tap away",
+    now(page) === lost + " | Send the download | 0 | 1" && page.forms[0].box.children[1].children[1].href === "/flipbook/thanks/", now(page));
+  line = true;
+  page.press();
+  check("  and the next press takes that line away and sends it", now(page) === " | Sending... | 0 | 2", now(page));
+  await settled();
+  check("  and opens the download page", page.went.join() === "/flipbook/thanks/", page.went);
+
+  page = await start(server.answers);
+  page.wait();
+  check("when an app's browser stays here because the next page does not load, the button comes back", now(page) === lost + " | Send the download | 1 | 1", now(page));
+
+  page = toolPage("/flipbook/", server.answers);
+  page.forms[0].form.action = "https://app.kit.com/forms/1/subscriptions";
+  page.type("anna@gmail.com");
+  page.press();
+  await settled();
+  check("a form whose address names no tool is posted by the browser, and no page of ours is guessed", !page.went.length && page.sent.join() === "anna@gmail.com", [page.sent, page.went]);
+}
+
 /* ---------------- thank-you/: the page a buyer lands on after paying ---------------- */
 
 // Opened with an order whose relay answers are `answers`, in order: an object, or null for a check that gets lost.
@@ -203,7 +272,9 @@ async function buyer() {
   check("without an order, the page asks if they are looking for a download", page.shown() === "lost", page.shown());
 
   page = buyerPage(ORDER, []);
-  check("while the order is looked up, the page is not empty", page.shown() === "opening", page.shown());
+  const waiting = read("thank-you/index.html").match(/<div id="opening"[^>]*>([\s\S]*?)<\/div>/)[1].replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  check("while the order is looked up, the page is not empty, and does not say it was paid yet",
+    page.shown() === "opening" && waiting && !/paid|payment|received|thank/i.test(waiting), [page.shown(), waiting]);
 
   page = buyerPage(ORDER, [{ state: "paid", kind: "download", product: "A tool" }]);
   await page.answered();
@@ -221,6 +292,26 @@ async function buyer() {
   page = buyerPage(ORDER, [null]);
   await page.answered();
   check("no answer at all points at the receipt email", page.shown() === "either", page.shown());
+  const either = read("thank-you/index.html").match(/<div id="either"[\s\S]*?<div id="lost"/)[0];
+  check("  and its button goes to Polar, not to the relay that did not answer",
+    either.includes('<a class="btn" href="https://polar.sh/audio-vision-productions/portal">'), either.match(/<a class="btn"[^>]*>/));
+  const guessed = either.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "").match(/[^.\n]*\b(payment|paid|received)\b[^.\n]*/gi);
+  check("  and it does not say the payment was received: without an answer, nobody knows", !guessed, guessed);
+
+  page = buyerPage(ORDER, [null, { state: "unpaid" }]);
+  await page.answered();
+  await page.next();
+  check("  and an answer that comes later, that it was refused, is taken", page.shown() === "lost" && !page.later.length, [page.shown(), page.later.length]);
+
+  page = buyerPage(ORDER, [null, { state: "unknown" }, both([]), null, both(["KEY-1"])]);
+  await page.answered();
+  while (page.later.length) await page.next();
+  check("  and once the relay is back, the key takes its place", page.shown() === "licence" && /KEY-1/.test(page.ids.keys.textContent), [page.shown(), page.asked]);
+
+  page = buyerPage(ORDER, Array(30).fill(null));
+  await page.answered();
+  while (page.later.length) await page.next();
+  check("  a relay that stays away is asked 20 times, no more", page.asked === 20 && page.shown() === "either", [page.asked, page.shown()]);
 
   for (const [name, lost] of [["a check that gets lost", null], ["a check the relay cannot answer", { state: "unknown" }]]) {
     page = buyerPage(ORDER, [both([]), lost, both(["KEY-1"])]);
@@ -234,7 +325,12 @@ async function buyer() {
   page = buyerPage(ORDER, [both([])].concat(Array(30).fill(null)));
   await page.answered();
   while (page.later.length) await page.next();
-  check("after 20 checks, it says the key is in the receipt email", page.asked === 20 && page.shown() === "licence" && !page.ids["key-late"].hidden, [page.asked, page.shown()]);
+  check("after 20 checks, it says the key will be on the Polar page", page.asked === 20 && page.shown() === "licence" && !page.ids["key-late"].hidden, [page.asked, page.shown()]);
+
+  // Polar's receipt email names what was bought and has a button to the Polar page. The key itself is not in it.
+  const receipt = read("thank-you/index.html").replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "").match(/[^.]*receipt email[^.]*/g) || [];
+  const wrong = receipt.filter((sentence) => !/\blinks?\b/.test(sentence)).map((sentence) => sentence.trim());
+  check("it never says the receipt email holds the key, only that it links to it", receipt.length && !wrong.length, wrong);
 }
 
 /* ---------------- tellybox/: the kit's sound previews ---------------- */
@@ -365,6 +461,28 @@ async function slowLine() {
   check("a track that cannot be played gets its play button back", page.playing() === "" && page.lit() === "", [page.playing(), page.lit()]);
 }
 
+/* ---------------- pixelito/: the before and after picture ---------------- */
+
+// A drag on the picture away from the slider's handle, which an iPhone leaves to the page's script. The picture is
+// 200 px wide and the line starts in the middle.
+function slider() {
+  const html = read("pixelito/index.html");
+  const script = html.match(/ {2}\/\/ The before\/after line follows the range input[\s\S]*?\n {2}\}\)\(\);\n/)[0];
+  const drag = (pointerType, x, y, mouse) => {
+    const input = element("input", { value: "50" });
+    const picture = element("figure", { style: { setProperty() {} }, querySelector: () => input, getBoundingClientRect: () => ({ left: 0, width: 200 }) });
+    vm.runInNewContext(script, { document: { getElementById: () => picture } });
+    picture.fire("pointerdown", { pointerType, pointerId: 2, clientX: 40, clientY: 300 });
+    picture.fire("pointermove", { pointerType, pointerId: 2, clientX: 40 + x, clientY: 300 + y });
+    if (mouse) picture.fire("pointermove", { pointerType: "mouse", pointerId: 1, clientX: mouse, clientY: 300 });
+    return Number(input.value);
+  };
+  check("Pixelito: a finger that goes sideways on the picture moves the line there", drag("touch", 80, 4) === 60, drag("touch", 80, 4));
+  check("  one that goes up scrolls the page instead", drag("touch", 10, -100) === 50 && /--pos:50%; touch-action:pan-y\}/.test(html), drag("touch", 10, -100));
+  check("  and a mouse is left to the slider itself", drag("mouse", 80, 4) === 50, drag("mouse", 80, 4));
+  check("  also after a finger was there, on a screen that has both", drag("touch", 80, 4, 180) === 60, drag("touch", 80, 4, 180));
+}
+
 /* ---------------- the tool pages: clips below the fold ---------------- */
 
 // The page's clips and the script that loads them. `reduced`: the visitor asked for less motion. `old`: a browser with no
@@ -421,6 +539,37 @@ function clips() {
   check("an old browser gets them all at once", lazy.length && !wrong.old.length, wrong.old);
 }
 
+// An iPhone in Low Power Mode starts no clip by itself, and draws its own play button only on one with the autoplay
+// attribute. A page whose script starts its clips has to offer the way to play them itself.
+function refusedClips() {
+  const pages = fs.readdirSync(ROOT).filter((tool) => fs.existsSync(path.join(ROOT, tool, "thanks", "index.html")) &&
+    /querySelectorAll\("[^"]*video\[data-src\]"\)/.test(read(path.join(tool, "index.html"))));
+  const silent = pages.filter((tool) => !/\.name === "NotAllowedError"/.test(read(path.join(tool, "index.html"))));
+  check("a clip the phone refuses to start can be played with a tap", pages.length && !silent.length, [pages, silent]);
+  check("with reduced motion, Titulo's titles have a button that plays them", /if \(!still\) \{ go\(\); return; \}[\s\S]*?"Play the titles"/.test(read("titulo/index.html")));
+  check("  and a tab under Sidekick's clip plays its shot, with controls to stop it", /mark\(start \+ 0\.01\);\n\s*if \(still\) v\.controls = true;\n\s*var p = v\.play\(\)/.test(read("sidekick/index.html")));
+}
+
+// Tellybox's clips are up to 11 MB. One that kept loading after it left the screen held up the next.
+function passedClips() {
+  const script = read("tellybox/index.html").match(/ {2}\/\/ The feature loops:[\s\S]*?\n {2}\}\)\(\);\n/);
+  const clip = {
+    src: "", paused: true, duration: 10, arrived: 0,
+    getAttribute: () => "clips/a.mp4", hasAttribute: () => false, removeAttribute(name) { if (name === "src") this.src = ""; },
+    get buffered() { return { length: this.arrived ? 1 : 0, end: () => this.arrived }; },
+    load() { this.paused = true; }, play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; },
+  };
+  let seen;
+  const sandbox = { document: { querySelectorAll: () => [clip] }, matchMedia: () => ({ matches: false }),
+    IntersectionObserver: function (fn) { seen = fn; return { observe() {} }; } };
+  sandbox.window = sandbox;
+  vm.runInNewContext(script[0], sandbox);
+  const meet = (on, arrived) => { clip.arrived = arrived; seen([{ target: clip, isIntersecting: on }]); return (clip.src ? "loads" : "let go") + (clip.paused ? "" : ", plays"); };
+  const seq = [meet(false, 0), meet(true, 0), meet(false, 0), meet(true, 0), meet(false, 4), meet(true, 4), meet(false, 10), meet(true, 10)];
+  check("a Tellybox clip scrolled past stops loading, unless it has all arrived, and plays again on the way back",
+    seq.join(" / ") === "let go / loads, plays / let go / loads, plays / let go / loads, plays / loads / loads, plays", seq);
+}
+
 // With reduced motion, a page can hide the big play button and leave the video its own controls. "hidden" only works on a
 // button whose style does not say how it is laid out, unless the page says what hidden means for it.
 function playButton() {
@@ -428,6 +577,51 @@ function playButton() {
     /"\.short \.demo-play"\), function \(b\) \{ b\.hidden = true; \}/.test(read(path.join(tool, "index.html"))));
   const stays = hides.filter((tool) => !/\.demo-play\[hidden\]\{display:none\}/.test(read(path.join(tool, "index.html"))));
   check("with reduced motion, a play button the page puts away is really gone", hides.length && !stays.length, [hides, stays]);
+}
+
+/* ---------------- the home page ---------------- */
+
+// The part of the home page's script that starts with this comment, up to the end of its function.
+const homeScript = (comment) => read("index.html").match(new RegExp(` {2}// ${comment}[\\s\\S]*?\\n {2}\\}\\)\\(\\);\\n`))[0];
+
+// `kept`: what this tab already holds from the pages before.
+function source() {
+  const opens = (address, kept) => {
+    const card = element("a");
+    card.setAttribute("href", "flipbook/");
+    vm.runInNewContext(homeScript("Carries the visitor's"), {
+      URLSearchParams, location: new URL("https://example.test/" + address), document: { querySelectorAll: () => [card] },
+      sessionStorage: { length: Object.keys(kept).length, key: (n) => Object.keys(kept)[n], getItem: (key) => (key in kept ? kept[key] : null), setItem() {} },
+    });
+    return card.getAttribute("href").replace("flipbook/", "");
+  };
+  const got = [opens("?from=TikTok", { ramper_source: "x" }), opens("", { avp_email: "a@b.co", ramper_source: "tiktok" }), opens("", { ramper_source: "x", avp_source: "tiktok" }), opens("", { avp_email: "a@b.co" })];
+  check("the home page hands on where a visitor came from, also when they landed on a tool page first",
+    got.join(" ") === "?from=tiktok ?from=tiktok ?from=tiktok ", got);
+}
+
+// The hat and the lights. `american`: a browser that writes every date with the month first, as those of early 2023 do.
+function christmas() {
+  const lit = (when, american) => {
+    const page = element("html");
+    const Format = function (locale, how) { return new Intl.DateTimeFormat(american ? "en-US" : locale, how); };
+    vm.runInNewContext(homeScript("The Christmas switch"), {
+      document: { documentElement: page }, Intl: { DateTimeFormat: Format }, Date: function () { return new Date(when); },
+    });
+    return page.getAttribute("data-season") === "christmas";
+  };
+  // Montreal's midnight, five hours after Greenwich's in winter
+  const days = { "2026-12-01T04:59Z": false, "2026-12-01T05:01Z": true, "2026-12-25T12:00Z": true, "2027-01-02T04:59Z": true, "2027-01-02T05:01Z": false, "2027-07-15T12:00Z": false };
+  const wrong = [false, true].flatMap((american) => Object.keys(days).filter((when) => lit(when, american) !== days[when]).map((when) => when + (american ? ", month first" : "")));
+  check("the home page is dressed for Christmas from December 1 to January 1, Montreal days, in every browser", !wrong.length, wrong);
+}
+
+// The bio links land here. The cards' pictures are 2.5 MB, and most visitors tap one of the first. At a launch the new card
+// goes on top without "lazy", so up to six may load at once before this complains.
+function pictures() {
+  const cards = [...read("index.html").matchAll(/<div class="shot"><img ([^>]*)>/g)].map((m) => m[1]);
+  const eager = cards.slice(6).filter((card) => !card.includes('loading="lazy"')).map((card) => card.match(/src="([^"]*)"/)[1]);
+  check("the home page fetches the pictures further down only when a visitor gets near them", cards.length > 6 && !eager.length, eager);
 }
 
 /* ---------------- the heads: what a shared link, a search result and a screen reader get ---------------- */
@@ -440,11 +634,11 @@ function heads() {
       if (!html.startsWith('<!doctype html>\n<html lang="en">\n<meta charset="utf-8">\n')) wrong.language.push(name);
     }
     const meta = (key) => (page.match(new RegExp(`<meta (?:name|property)="${key}" content="([^"]+)">`)) || [])[1];
-    if (!["description", "og:title", "og:description", "og:image", "og:url"].every(meta)) wrong.card.push(tool);
+    // X shows a link as a card only when the page has twitter:card or og:type. "summary" is its card for a square picture.
+    if (!["description", "og:title", "og:description", "og:image", "og:url", "twitter:card"].every(meta)) wrong.card.push(tool);
     const picture = (meta("og:image") || "").replace("https://audiovisionproductions.ca/", "");
     if (!picture || !fs.existsSync(path.join(ROOT, picture))) wrong.picture.push(tool);
-    // Tellybox's page gets its title from its builder, with its next build.
-    if (tool !== "tellybox" && page.match(/<title>([^<]*)<\/title>/)[1] !== meta("og:title")) wrong.title.push(tool);
+    if (page.match(/<title>([^<]*)<\/title>/)[1] !== meta("og:title")) wrong.title.push(tool);
     if (!thanks.includes('<meta name="robots" content="noindex">')) wrong.listed.push(tool);
     if (/\.demo \.shell\{[^}]*grid-template-columns:1fr auto/.test(page) &&
       (/\n {2}\.short\{[^}]*width:min\(/.test(page) || /\.demo \.shell[^{}]*\{grid-template-columns:1fr\}/.test(page))) wrong.clip.push(tool);
@@ -455,6 +649,83 @@ function heads() {
   check("its title says what the tool does", !wrong.title.length, wrong.title);
   check("the download pages stay out of search results", !wrong.listed.length, wrong.listed);
   check("a clip beside its text has a fixed width (a percentage pushes it off its column), and a phone can still shrink it", !wrong.clip.length, wrong.clip);
+  // A browser asks for this one file by itself, for every page of the site.
+  const icon = fs.existsSync(path.join(ROOT, "favicon.ico")) ? fs.readFileSync(path.join(ROOT, "favicon.ico")) : Buffer.alloc(6);
+  const sizes = Array.from({ length: icon.readUInt16LE(4) }, (_, n) => icon[6 + 16 * n]);
+  check("the browser's tab shows the logo, in the three sizes it can ask for", sizes.sort().join() === "16,32,48", sizes);
+}
+
+// Lines of style that a page built from an older template would lose.
+function styles() {
+  const pages = fs.readdirSync(ROOT).filter((tool) => fs.existsSync(path.join(ROOT, tool, "thanks", "index.html"))).map((tool) => tool + "/index.html");
+  const marked = pages.filter((file) => /\n {2}mark\{/.test(read(file)));
+  const lost = marked.filter((file) => !read(file).includes("@media (forced-colors:active){mark{color:CanvasText}}"));
+  check("the highlighted words of a headline can be read in a Windows contrast theme", marked.length && !lost.length, [marked, lost]);
+  // The headlines and addresses a phone cut off, with large text or the page translated.
+  const long = { "chatterbox/index.html": "h1", "paperboy/index.html": "h1", "ramper/index.html": "h1", "tellybox/index.html": "h1", "sidekick/thanks/index.html": 'a[href^="mailto:"]' };
+  const cut = Object.keys(long).filter((file) => !read(file).includes(`\n  ${long[file]}{overflow-wrap:anywhere}\n`));
+  check("a long word or address breaks on a narrow phone", !cut.length, cut);
+  // editor.js puts its question in a box of class "contents". Without a style for it, the question sticks to the text above.
+  const asks = pages.map((file) => file.replace("index.html", "thanks/index.html")).filter((file) => read(file).includes('src="/editor.js"'));
+  const bare = asks.filter((file) => !/\n {2}\.contents\{[^}]*margin-top:28px;[^}]*border:1px solid/.test(read(file)));
+  check("the editor question has its box on every download page", asks.length && !bare.length, bare);
+  // Safari 14 does not know aspect-ratio. All that is in these two boxes is absolute, so there they had no height.
+  const boxes = { "titulo/index.html": ".title figure", "pixelito/index.html": ".compare" };
+  const flat = Object.keys(boxes).filter((file) => !read(file).includes(`\n  @supports not (aspect-ratio:1){${boxes[file]}{height:0; padding-bottom:56.25%}}\n`));
+  check("Titulo's titles and Pixelito's comparison have a height in Safari 14", !flat.length, flat);
+  // A grid column that may not go under 290 or 300 px is wider than the text on a 320 px phone.
+  const wide = ["index.html", ...pages].filter((file) => /class="(grid|controls)"/.test(read(file)) && /\.(grid|controls)\{[^}]*minmax\(\d+px,1fr\)/.test(read(file)));
+  check("the home page's cards and the tools' controls fit a 320 px phone", !wide.length, wide);
+  // The words beside the clipping page's tallest bar need a page of 768 px. Narrower, they ran out of it.
+  const beside = Math.max(0, ...[...read("clipping/index.html").matchAll(/@media\(max-width:(\d+)px\)\{\s*(?:[^{}]*\{[^}]*\}\s*)*?\.seg-tag\{display:none;\}/g)].map((m) => Number(m[1])));
+  check("the words beside the clipping page's chart show only where they fit", beside >= 768, beside);
+  // Half a rule left behind takes the rule after it down with it.
+  const broken = pages.concat(asks, "index.html").filter((file) => [...read(file).matchAll(/<style>([\s\S]*?)<\/style>/g)].some((m) => {
+    let open = 0;
+    const css = m[1].replace(/\/\*[\s\S]*?\*\/|"[^"]*"|url\([^)]*\)/g, "");
+    return [...css].some((c) => (open += c === "{" ? 1 : c === "}" ? -1 : 0) < 0 || (c === ";" && !open)) || open;
+  }));
+  check("no page has half a rule left in its styles", !broken.length, broken);
+}
+
+/* ---------------- the fonts: inside each page, not at Google ---------------- */
+
+// A page that asks Google for its letters is blank until Google answers, and its button jumps when they arrive. A tool page
+// built from an older template, or a new page, would bring that back. clipping/ is old and nothing links to it.
+function fonts() {
+  const pages = {};
+  (function look(folder) {
+    for (const entry of fs.readdirSync(path.join(ROOT, folder), { withFileTypes: true })) {
+      const name = path.posix.join(folder, entry.name);
+      if (!entry.isDirectory()) { if (name.endsWith(".html")) pages[name] = read(name); }
+      else if (!name.startsWith(".") && !["art", "clipping", "scripts"].includes(name)) look(name);
+    }
+  })("");
+  const lines = (name) => (pages[name].match(/<style>\n\/\* The page's fonts[^<]*<\/style><script data-fonts>[^<]*<\/script>\n/) || [""])[0];
+  const names = Object.keys(pages), ours = lines("index.html");
+  const google = names.filter((name) => /fonts\.(googleapis|gstatic)\.com/.test(pages[name]));
+  check("no page waits for Google's fonts", !google.length, google);
+  const without = names.filter((name) => pages[name].includes("Montserrat") && lines(name) !== ours);
+  check("  each has them inside, the same lines on every page", ours && !without.length, without);
+  const files = [...ours.matchAll(/url\((\/fonts\/[^)]+)\)/g)].map((m) => m[1]);
+  check("  and the other alphabets are in fonts/", files.length && files.every((file) => fs.existsSync(path.join(ROOT, file))), files);
+}
+
+/* ---------------- 404.html: what GitHub shows for an address that is not there ---------------- */
+
+function wrongAddress() {
+  const html = read("404.html");
+  const near = [...html.matchAll(/(?:href|src)="([^"]*)"/g)].map((m) => m[1]).filter((link) => !/^(\/|mailto:)/.test(link));
+  check("a wrong address gets a page with a way back, whose links work at any depth", html.includes('<a href="/">') && !near.length, near);
+  const goes = (address) => {
+    let to = null;
+    const location = Object.assign(new URL("https://audiovisionproductions.ca" + address), { replace(where) { to = where; } });
+    for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) vm.runInNewContext(code, { location });
+    return to;
+  };
+  const sent = ["/Ramper/", "/Titulo?from=yt#pro", "/TX/yt/", "/%C3%89t%C3%A9", "//Example.com/", "/ramper/thank"].map(goes);
+  check("  and one typed with a capital letter goes on to the small-letter page, once, and never to another website",
+    JSON.stringify(sent) === '["/ramper/","/titulo?from=yt#pro","/tx/yt/","/%c3%89t%c3%a9","/example.com/",null]' && !sent.filter(Boolean).some(goes), sent);
 }
 
 /* ---------------- prices: what the page says before its script runs ---------------- */
@@ -465,14 +736,13 @@ function heads() {
 function prices() {
   const over = (html) => [...html.matchAll(/data-ends="([^"]+)"/g)].every((m) => Date.parse(m[1]) < Date.now());
   const words = (html) => html.replace(/<style>[\s\S]*?<\/style>|<script>[\s\S]*?<\/script>|<!--[\s\S]*?-->/g, "").replace(/<[^>]+>/g, "");
-  // Tellybox's own page gets this from its builder, with its next build.
-  for (const tool of ["sidekick", "titulo"]) {
+  for (const tool of ["sidekick", "tellybox", "titulo"]) {
     const html = read(path.join(tool, "index.html"));
     const boxes = [...html.matchAll(/<div class="offers([^"]*)" data-ends=/g)].map((m) => m[1]);
     if (!over(html)) { console.log(`skip  ${tool}: its launch price is still on`); continue; }
     const offers = [...html.matchAll(/data-launch="(\d+)" data-regular="(\d+)"[\s\S]*?<b class="now">\$(\d+)<\/b>/g)];
     check(`${tool}: the page says the regular price once the launch price is over`,
-      offers.length === boxes.length && boxes.length && boxes.every((css) => / regular\b/.test(css)) && offers.every((o) => o[3] === o[2]) &&
+      boxes.length && offers.length === html.split(' data-launch="').length - 1 && boxes.every((css) => / regular\b/.test(css)) && offers.every((o) => o[3] === o[2]) &&
       !words(html).includes("$" + offers[0][1] + " launch"), [boxes, offers.map((o) => o[3])]);
     const left = words(html).match(/[^.]*(launch price|\d+d \d\dh)[^.]*/i);
     check("  with no countdown or launch words left", !left, left && left[0].trim().slice(-120));
@@ -483,6 +753,19 @@ function prices() {
   check("the home page's cards carry no ended price", !stale.length, stale.map((p) => p.replace(/<[^>]+>/g, "")));
   const reminder = words(read("tellybox/thanks/index.html"));
   check("nor does the old Tellybox reminder page", !/\$19\b/.test(reminder), (reminder.match(/.*\$19.*/) || [""])[0].trim());
+}
+
+// Someone on an older editor can buy from the first price box without ever reaching the Specification, so the box
+// itself names the version it needs.
+function editors() {
+  const paid = fs.readdirSync(ROOT).filter((name) => fs.existsSync(path.join(ROOT, name, "thanks", "index.html")) &&
+    /<a class="btn buy/.test(read(path.join(name, "index.html"))));
+  const silent = paid.filter((tool) => {
+    const html = read(path.join(tool, "index.html"));
+    const box = html.slice(html.indexOf('<div class="offers'), html.indexOf('<figure class="render">')).replace(/<[^>]+>/g, "");
+    return !/Resolve (Studio )?2\d/.test(box);
+  });
+  check("the first price box says which version of the editor it needs", paid.length && !silent.length, [paid.length, silent]);
 }
 
 // Every place a tool page says its own version says the same one.
@@ -518,8 +801,50 @@ function steps() {
     says("titulo/thanks/index.html", "Type in the Properties panel.") && !says("titulo/thanks/index.html", "Type in Essential Graphics"));
   check("ramper/thanks: undo is Ramper's own (Resolve's can stop on Ramper's temporary timeline)",
     says("ramper/thanks/index.html", "Ctrl+Z in Ramper takes it back (Cmd+Z on a Mac).") && !says("ramper/thanks/index.html", "Ctrl+Z in Resolve"));
+  check("  and Ramper's own page says the same", says("ramper/index.html", "Ctrl+Z in Ramper") && !says("ramper/index.html", "Ctrl+Z in Resolve"));
   check("flipbook: a preset goes on again only after the first one's effects are deleted (two would add up)",
     says("flipbook/index.html", "delete the Flipbook effects from the second part and drag the preset onto it again.") && !says("flipbook/index.html", "second part too"));
+
+  // Said until 2026-12-25, and not what the tool does. A page built again from a tool's older template brings them back.
+  const untrue = {
+    "pixelito/thanks": ["drop it on a clip with movement in it and press play"],
+    "velvox/thanks": ["where to scan"],
+    "velvox": ["nine stages, in this order"],
+    "ramper/thanks": ["(M in Resolve) and"],
+    "ramper": ["how slow your footage can go before it starts to smear"],
+    "titulo": ["Type in three boxes", "Type three lines"],
+    "textback/thanks": ["Resolve Studio, to place it"],
+    "paperboy": ["the clip lands on your timeline with its sound"],
+    "sidekick": ["Draw the box and that is exactly what fills the screen"],
+    "trawler/thanks": ["to pick your section and press HAUL"],
+    "trawler": ["Trawler 1.2, as it opens"],
+  };
+  const again = [];
+  for (const page of Object.keys(untrue)) {
+    const raw = read(page + "/index.html"), plain = raw.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
+    for (const words of untrue[page]) if (raw.includes(words) || plain.includes(words)) again.push(`${page}: ${words}`);
+  }
+  check("no page says again what was put right on it", !again.length, again);
+}
+
+/* ---------------- the thank-you pages: opened on a phone ---------------- */
+
+// The files are for a computer. `file`: whether the page has a download of its own (Tellybox's old one has none).
+function phones() {
+  const added = (userAgent, maxTouchPoints, file) => {
+    let words = "";
+    const lede = { insertAdjacentHTML(where, html) { words += html.replace(/<[^>]+>/g, ""); } };
+    vm.runInNewContext(read("editor.js"), {
+      document: { querySelector: (what) => (what === "main .lede" ? lede : what === "main .get a[download]" && file ? {} : null) },
+      navigator: { userAgent, maxTouchPoints }, sessionStorage: { getItem: () => null },
+    });
+    return words.trim();
+  };
+  const phone = ["Mozilla/5.0 (Linux; Android 14; Pixel 8)", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Instagram", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"].map((ua) => added(ua, 5, true));
+  check("on a phone or a tablet, a download page points at the email and at itself, for a computer",
+    phone.every((line) => line === "On your phone? Open that email, or this page, on your computer."), phone);
+  const computer = [["Mozilla/5.0 (Windows NT 10.0; Win64; x64)", 10], ["Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)", 0]].map(([ua, touch]) => added(ua, touch, true));
+  check("  on a computer it says nothing, nor where there is no file", !computer.join("") && !added("Android", 5, false), computer);
 }
 
 /* ---------------- the thank-you pages: finding the email ---------------- */
@@ -533,18 +858,69 @@ function emails() {
   check("the thank-you pages say how to find the email, whatever language it came in", free.length && !wrong.length, [free.length, wrong]);
 }
 
+/* ---------------- the tool pages: what each one is wired to ---------------- */
+
+// A page built from an older template, or started from another tool's, can look right while its form, its download or its
+// Buy button goes nowhere, or to that other tool.
+function wires() {
+  const tools = fs.readdirSync(ROOT).filter((name) => fs.existsSync(path.join(ROOT, name, "thanks", "index.html")));
+  const there = (link) => {   // spelled the same too: Windows finds a file whatever its capitals, the live site does not
+    const file = path.normalize(link.endsWith("/") ? link + "index.html" : link);
+    try { return fs.realpathSync.native(path.join(ROOT, file)).endsWith(file); } catch (e) { return false; }
+  };
+  const forms = [], helpers = [], broken = [], missing = new Set(), checkouts = {};
+  for (const tool of tools) {
+    const [page, thanks] = [tool, tool + "/thanks"].map((folder) => {
+      const html = read(folder + "/index.html").replace(/<!--[\s\S]*?-->/g, "");
+      for (const [, code] of html.matchAll(/<script(?![^>]*\b(?:src|type)=)[^>]*>([\s\S]*?)<\/script>/g)) {
+        try { new vm.Script(code); } catch (e) { broken.push(`${folder}: ${e.message}`); }
+      }
+      for (const [, links] of html.matchAll(/\s(?:href|src|srcset|poster|data-src|data-lazy)="(?![a-z]+:|#)([^"]*)"/g)) {
+        for (const link of links.split(", ").map((one) => one.replace(/[?# ].*/, ""))) {
+          if (!there(link[0] === "/" ? link : `/${folder}/${link}`)) missing.add(`${folder}: ${link}`);
+        }
+      }
+      return html;
+    });
+    const list = `action="https://time-tracker-production-0a32.up.railway.app/api/mail/subscribe?tool=${tool}"`;
+    const signups = [...page.matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/g)];
+    if (!signups.every(([, tag, inside]) => tag.includes(list) && inside.includes('name="email_address"'))) forms.push(tool);
+    if (signups.length && !(page.includes('<script src="/email-check.js"') && thanks.includes('<script src="/editor.js"'))) helpers.push(tool);
+    for (const link of new Set(page.match(/https:\/\/buy\.polar\.sh\/\w+/g))) (checkouts[link] = checkouts[link] || []).push(tool);
+  }
+  check("every form on a tool page sends the address to that tool's own list", tools.length && !forms.length, forms);
+  check("  with email-check.js on the page and editor.js on its download page", !helpers.length, helpers);
+  check("every script on the tool pages and their download pages can be read", !broken.length, broken);
+  check("every file they link to is in the site", !missing.size, [...missing]);
+  const shared = Object.values(checkouts).filter((both) => both.length > 1);
+  check("no two tools share a checkout", !shared.length, shared);
+}
+
 (async () => {
+  await refused();
   await buyer();
   await previews();
   await slowLine();
+  slider();
   clips();
+  refusedClips();
+  passedClips();
   playButton();
+  source();
+  christmas();
+  pictures();
   heads();
+  styles();
+  fonts();
+  wrongAddress();
   prices();
+  editors();
   versions();
   installers();
   steps();
+  phones();
   emails();
+  wires();
   console.log(bad ? `${bad} failed` : "all good");
   process.exit(bad ? 1 : 0);
 })();

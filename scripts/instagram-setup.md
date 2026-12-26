@@ -13,7 +13,7 @@ password or remove the app.
 ## Before you start
 
 The Instagram account must be a **Business or Creator** account and **linked to a Facebook Page**.
-Yours already is — that is what ManyChat is connected through — so there is nothing to change.
+Yours already is, so there is nothing to change.
 
 ## 1. Create the Meta app
 

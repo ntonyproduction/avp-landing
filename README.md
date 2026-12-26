@@ -8,15 +8,18 @@ guessable URL with nothing checking who is asking.
 
 **Pushing to `main` publishes.** There is no build step and no staging site.
 
-## Fixes on branch claude/fixes-2026-12-24 (not built, not released)
+## Before you push
 
-- *Buying:* the buyer's page is never blank, keeps asking for the key when one check gets lost, and no longer says an unpaid order was paid.
-- *Signing up:* the email check lets a second press through and catches `anna@gmail`; the thank-you pages say how to find the email and what to do when a computer blocks the installer.
-- *Tool pages:* clips load on scroll; Tellybox's previews no longer stop a scroll or each other; Velvox's dead button is gone under Reduce Motion; ended launch prices are out of the HTML (the home cards' countdown scripts are in the git history for the next launch); every page has a doctype, a language and a title that says what the tool does; the steps to type in Premiere (Titulo), to undo (Ramper) and to put a preset on again (Flipbook) are the ones that work.
-- *Scripts:* a live post is not reported as failed, picks work on both computers, a checkout behind GitHub is told to pull, a YouTube upload rides out a dropped line.
-- *Checked with* `node scripts/check_scripts.js` and `py -3 scripts/check_scripts.py` (new, nothing leaves the computer; run them before pushing a page or a posting script) and headless Edge at phone and computer widths.
-- *Before the next rebuild of a tool page:* the same edits go in that tool's `web/` templates, or the build undoes them. Tellybox's own page still has its launch price in the HTML until its next build.
-- *Still for a person:* Tellybox's previews on a real iPhone, a shared Cropduster link in a chat, the next real YouTube upload.
+Main is the live site, so a push is a release. Two checks first. Nothing is posted and nothing leaves the computer:
+
+    node scripts/check_scripts.js
+    py -3 scripts/check_scripts.py
+
+The first runs the pages' own scripts and reads the words, links, versions and fonts on every page. The second runs the
+posting scripts on made-up answers. After a tool update, `py -3 scripts/check_versions.py` as well.
+
+**A change to a tool's page is made twice:** here, and in that tool's own `web/` templates. The next build of the tool
+writes over the page here, so a repair made only here is gone.
 
 ## Layout
 
@@ -34,7 +37,7 @@ guessable URL with nothing checking who is asking.
 | `cropduster/demo.mp4`, `demo.jpg` | The page's demo video (a cut of the organic Short, 720×1280, audio in the -16 to -14 LUFS band) and its first frame as poster. Not generated: rendered from Resolve, then copied here. |
 | `cd/yt/`, `cd/tt/` | Short links that redirect to the Cropduster page carrying `?from=youtube` and `?from=tiktok`, for pasting into comments. |
 | `chatterbox/index.html` | Chatterbox's product page. **Generated**, see below. |
-| `chatterbox/thanks/index.html` | Where Chatterbox's Kit form sends people after they subscribe. **Generated.** |
+| `chatterbox/thanks/index.html` | The page people land on after subscribing. **Generated.** |
 | `chatterbox/Chatterbox.zip` | The download: `Chatterbox-<version>-Complete.zip` from the Chatterbox repo's `release.py`, renamed. |
 | `chatterbox/demo.mp4`, `demo.jpg` | Chatterbox's demo video and poster, made the same way as Cropduster's. |
 | `cb/yt/`, `cb/tt/` | The same short links for Chatterbox. |
@@ -46,10 +49,17 @@ guessable URL with nothing checking who is asking.
 | `pixelito/demo.mp4`, `demo.jpg` | Pixelito's silent looping demo, 4:5 (1080×1350), cropped from the Resolve master by the Pixelito repo's `web/make_demo.py`, and its poster. |
 | `px/yt/`, `px/tt/` | The same short links for Pixelito. |
 | `vx/yt/`, `vx/tt/` | The same short links for Velvox. |
-| `thank-you/index.html` | Where Polar sends a buyer after paying for **any** paid tool. It names no tool, so it can sit in this public repo before a paid tool is announced. It reads `checkout_id` from its URL and points **Get your download** at the relay in the `time-tracker` repo (`DOWNLOAD_ROUTE` in its script), which checks the payment and opens the buyer's Polar download page. It first asks the relay's order route (`ORDER_ROUTE`) what was bought. A download keeps the **Get your download** button. A licence key (Cardwheel Pro) is shown on the page with a Copy button and the steps to unlock; the relay sends each product's steps, so the page still names no tool. If the relay cannot read the order (for example a sandbox checkout while Railway is on production), the page says the receipt email and the Polar page have the download or the key. It strips the session token Polar appends from the address bar. Without a `checkout_id` it shows where to find the receipt. Written by hand, here. |
+| The other tools' folders | The same again: `index.html` and `thanks/index.html` **generated** by the tool's own `web/build_landing.py`, the tool's files beside them, and for most of them two short links (`fb` Flipbook, `pb` Paperboy, `tb` Tellybox, `ti` Titulo, `tr` Trawler, `tx` Textback). |
+| `favicon.ico` | The small picture in the browser's tab: `art/avp-logo.png` at 16, 32 and 48 pixels. Browsers ask for it by that name, so no page mentions it. |
+| `fonts/` | Montserrat's other alphabets (extended Latin, Cyrillic, Vietnamese). A page fetches one only when it uses it. The everyday letters are inside each page, see "The fonts are inside every page" below. |
+| `thank-you/index.html` | Where Polar sends a buyer after paying for **any** paid tool. It names no tool, so it can sit in this public repo before a paid tool is announced. It reads `checkout_id` from its URL and points **Get your download** at the relay in the `time-tracker` repo (`DOWNLOAD_ROUTE` in its script), which checks the payment and opens the buyer's Polar download page. It first asks the relay's order route (`ORDER_ROUTE`) what was bought, and says nothing about the payment before the answer is there. A download keeps the **Get your download** button. A licence key is shown on the page with a Copy button and the steps to unlock; the relay sends each product's steps, so the page still names no tool. If the relay cannot read the order (for example a sandbox checkout while Railway is on production), the page says that everything is on the Polar page and that the receipt email links to it (the email holds no key), its button goes straight to Polar's sign-in page, and it asks again every 3 seconds for about a minute. It strips the session token Polar appends from the address bar. Without a `checkout_id` it shows where to find the receipt. Written by hand, here. |
+| `404.html` | What GitHub Pages shows for an address that is not there: one line and a link to all the tools. It is shown at any depth, so every link in it starts with `/`. GitHub takes `/Ramper/` and `/ramper/` for two pages, so an address typed with a capital goes on to the small-letter one. |
 | `clipping/` | The old clipping-service page, kept after the tools hub took over the root. Nothing links to it; it is reachable only by its URL. |
+| `scripts/check_scripts.js`, `scripts/check_scripts.py` | The two checks to run before a push, see "Before you push". |
+| `scripts/ad_queue.py` | Which ad posts next, with its covers. See "Posting the daily ad". |
+| `scripts/avp_facebook.py`, `avp_threads.py`, `avp_x.py`, `crosspost_queue.py` | The other platforms. See "Posting to Facebook, Threads and X". |
 | `scripts/avp_instagram.py` | Posts to @audiovisionproductions from the command line: `post` for an image or carousel, `post-reel` for a video (with `--cover` for its cover image). See below. |
-| `scripts/check_versions.py` | Checks that every tool card on the home page shows the same `v<X.Y>` as the tool's own page, and fails naming any that differ. Run it before pushing any tool update (see "Do not hand-edit the generated pages"). |
+| `scripts/check_versions.py` | Checks that every tool card on the home page shows the same `v<X.Y>` as the tool's own page and its `latest.json` (what the app reads to say an update is out), and fails naming any that differ or cannot be read. Run it before pushing any tool update (see "Do not hand-edit the generated pages"). |
 | `scripts/avp_youtube.py` | Uploads and schedules on @audiovisionproductions: `auth`, `whoami`, `upload` (with `--thumbnail` for a cover), `thumbnail` (a cover on a video already up, never on a Short), `verify`. A copy of the `youtube-upload` skill's script, kept here because the canonical copy lives in the credential store (`~/.avp/youtube/`) and a store can go missing while a repo cannot. Holds no credentials. |
 
 ## Do not hand-edit the generated pages
@@ -61,8 +71,8 @@ them here works until the next release, which silently overwrites the change. Ed
 
 The same goes for `chatterbox/index.html` and `chatterbox/thanks/index.html`, built by
 `web/build_landing.py` in the **Chatterbox** repo. Its example cards are rendered there too, from
-the template's own layouts, with the avatar photos in `web/avatars/`. Its Kit form ID is
-`KIT_FORM_ID` at the top of that script.
+the template's own layouts, with the avatar photos in `web/avatars/`. The address its form posts to is
+`SUBSCRIBE_ACTION` at the top of that script, as in every tool's.
 
 **The home page's version chips are the opposite case: typed by hand here, and nothing updates them.** A tool
 page rebuilt by its repo moves to the new version on its own; its card in `index.html` stays behind until someone
@@ -73,31 +83,43 @@ commit as the tool page, and `py -3 scripts/check_versions.py` runs before the p
 every year by itself. All of it is in `index.html`: the days in the small script in the head, the drawing under "Christmas"
 in the styles and in the header. The home page only, and decorations only: its colours stay the house blue.
 
-**Every page with a Kit form loads `/email-check.js`** (added 2026-10-03). It catches the common address
-typos before the form posts (`gmail.comrm`, `gmial.com`, `hotmial.com`) and offers "Did you mean ...?";
-one click fixes and sends, and a second submit sends the address as typed, so it never blocks anyone.
-Real Canadian and French domains (`hotmail.ca`, `videotron.ca`, `orange.fr`) are on its known list and
-are never touched. The tag is the last line of each tool's `web/landing.template.html`, so a rebuild keeps
-it; a new tool's template copies it.
+**Every page with a sign-up form loads `/email-check.js`** (added 2026-10-03). It catches the common address
+typos before the form is sent (`gmail.comrm`, `gmial.com`, `hotmial.com`) and offers "Did you mean ...?";
+one click fixes and sends, and a second press sends the address as typed. The one address it does not send is
+one with no ending (`anna@gmail`), which the server refuses. Real Canadian and French domains (`hotmail.ca`,
+`videotron.ca`, `orange.fr`) are on its known list and are never touched. The tag is the last line of each tool's
+`web/landing.template.html`, so a rebuild keeps it; a new tool's template copies it.
 
+Since 2026-12-25 it also sends the form itself and opens `/<tool>/thanks/` whatever the server answered, after 4 seconds
+at the most. When the browser posted the form, a server that was away, or that refused the form, left the visitor on a
+bare error page without the tool. When the form cannot leave at all (no line, or something blocks it), the page stays,
+says so and links to `/<tool>/thanks/`, which speaks of an email that would not come. A browser too old for this posts
+the form itself; when the server refuses the address, it comes back to `/<tool>/?email=invalid` and the page says so.
 
 **Which editor: every thank-you page loads `/editor.js`** (added 2026-11-04). `email-check.js` keeps the
 address that was sent in sessionStorage (`avp_email`); on the thank-you page `editor.js` shows "Which
 editor are you on?" with six buttons (After Effects since 2026-12-22) and posts the pick to the time-tracker (`/api/kit/editor`), which
-fills Kit's Editor field only when it is blank. No stored address (an update link, another tab): no box.
+keeps each person's first answer. No stored address (an update link, another tab): no box.
 The tag is the last line of each tool's `web/thanks.template.html`, so a new tool's template copies it.
-`/editor/` is where the same question's links in welcome email 1 land.
+`/editor/` is where the same question's links in welcome email 1 land. On a phone the same script adds one line to the
+page's first paragraph (2026-12-25): the files are for a computer, so open that email, or the page itself, there.
 
-**The thank-you page carries the download itself.** Delivery used to depend entirely on Kit's
-confirmation email, so anyone whose email landed in spam, or who simply never clicked, gave up their
-address and got nothing. The thank-you page now shows a **Download <Tool>** button pointing at the
-zip beside it, and the email is described as a copy for later rather than the way in. The zip is
-publicly readable at a guessable URL anyway (see the top of this file), and the address is already
-captured by the time anyone reaches this page, so the button costs no signups. Do the same on every
+**The thank-you page carries the download itself.** An email can land in spam or go to a mistyped
+address, and those people gave their address and got nothing. So the page shows a **Download <Tool>**
+button, and describes the email as a copy for later rather than the way in. The zip is
+publicly readable at a guessable URL anyway (see the top of this file), and the address has already
+been sent by the time anyone reaches this page, so the button costs no signups. Do the same on every
 tool's thank-you page.
 
 Every accent on these pages is the house blue. No gold, orange or yellow. On every page, the hub
 included, the logo top left is a link to `/`.
+
+**The fonts are inside every page** (2026-12-25). Montserrat and IBM Plex Mono are in the first `<style>` of the page,
+and the `<script data-fonts>` behind it starts them. When they came from Google, a phone stayed blank about 0.8 seconds
+longer and the button jumped once the letters arrived. A new page takes those lines whole from
+`terms/index.html`, as `404.html` does; a tool's pages get them from its two `web/` templates. Change them on every page in the same push, and
+leave `data-fonts` on the tag. Both fonts are under the SIL Open Font License, which the lines name.
+`scripts/check_scripts.js` fails when a page asks Google for them again.
 
 **Demo videos.** Each product page shows a short demo next to its signup form: `demo.mp4` loops
 muted as a preview (browsers only autoplay silent video), and **Play with sound** restarts it from
@@ -106,9 +128,18 @@ tool repo's `web/landing.template.html`; the video files live here, beside the p
 one, render the new cut, check it passes the loudness gate, encode it to 720×1280 H.264 with
 `-movflags +faststart`, write its first frame as `demo.jpg`, and overwrite both files.
 
-The hub is the exception. It belongs to no single tool, so it is written and edited directly here.
+**Every other clip waits until it is near the screen** (2026-12-24), or a phone loads them all at once. It has a
+`poster` and no `src`: its address is in `data-lazy` (`data-src` on Sidekick, Tellybox and Titulo) and the page's
+script fills it in. A new clip goes in the same way.
+
+**The hub belongs to no single tool**, so it is written and edited directly here.
 Its version chips are typed by hand too, so a tool's release also sets its chip to the exact
 version its product page shows (Chatterbox 1.0.1 read "v1.0" on the hub until fixed).
+
+From the fourth card on, the pictures carry `loading="lazy"`: a phone that does not scroll loads three to six of them (the
+browser decides) instead of thirteen. A launch puts its card on top, so give the new card no `loading`, and the one that
+becomes the fourth gets it.
+The countdown that a launch price wore on its card is in the history of `index.html`, before 2026-12-24.
 
 **The newest tool wears a NEW badge**, and only the newest. It is the `new` class on that card's
 `<a>`, drawn over the render by CSS, so a launch moves one word: add `new` to the new card and take
@@ -118,25 +149,16 @@ tool that is months old.
 **The free tool with the most signups wears "★ Most downloaded"** (Anthony, 2026-11-08): the `top`
 class on its card, one card only, outlined so the filled NEW stays the louder badge (on a card that is
 both, it sits under NEW). "Most downloaded" is the confirmed people per tool on our own list, among the
-cards priced Free; Textback had 1,908 on the day, Trawler 1,035 next. No number goes on the card, so
-it never goes stale. `scripts/check_versions.py` checks it before every push and fails when another
+cards priced Free. No number goes on the card, so it never goes stale. `scripts/check_versions.py` checks it before every push and fails when another
 free tool has passed the badged one; it reads the counts from the Time Tracker with `TT_API_KEY`,
 and without the key it says "skip" rather than failing. Only these two
 badges: a third kind of label is where the grid starts to look crowded.
 
-The **texture tool** is not on the hub at all. It had a card, the name was settled and briefly
-shipped on it, then the whole card came out on 17 September 2026: the tool moved to the back
-burner and a card reading "Soon" still advertises something. It was removed rather than blanked,
-and with no HTML comment marking the spot, because a comment would put the name back in the page
-source. The markup is in this repo's history, so restoring it is a revert, not a rewrite. Its
-finished 900x900 render is already made and staged in the tool's own repo, not here.
-
-Two things still have to be true before that card can come back as a link. The name goes in the
-`<h2>` and the `.role` and `.for` lines go back together, because a card that names a tool without
-saying what it runs in is a claim waiting to be wrong -- that tool is a Fusion fuse, so it is
-Resolve only and a Premiere build is a rewrite rather than a target. And it is the first tool
-planned as paid, so its download cannot sit in this repo for the reason at the top of this file:
-the file would be publicly readable at a guessable URL.
+**A tool that is not out is not on the hub at all,** not even as a card that reads "Soon": it advertises something
+nobody can have. This repo is public too, so its name stays out of the page source, the comments and this file until the
+day it launches. Its card then goes in whole, with the name in the `<h2>` and the `.role` and `.for` lines: a card that
+names a tool without saying what it runs in is a claim waiting to be wrong. A paid tool's download never sits here, for
+the reason at the top of this file.
 
 ## Posting to Instagram
 
@@ -236,16 +258,15 @@ it with followers if it performs. Cover and caption work exactly as for any reel
 
 Drop `--dry-run` to post. What the API does not do: graduate a trial reel, or report whether a published
 reel is still a trial (no field for it). A trial reel is not on the grid, so the script's permalink is
-the way to find it. ManyChat is unchanged: "next post or reel" does not fire for a trial reel, so keep
-the automation STOPPED, post, then attach it to the new reel by hand (tool-launch skill, carousel
-section, "Trial reels are the exception"). No emulator or phone app is involved; none was ever set up.
+the way to find it, and what its comment-to-DM is set up with (time-tracker `/admin/instagram`).
+No emulator or phone app is involved; none was ever set up.
 Not yet proven live: the first real `--trial` post is its test, so open the permalink and check it says
 trial before treating the route as done.
 
 **`ig-staging` is scratch space, not a release.** Do not delete the tag and do not write release
 notes on it. It should normally hold **zero** assets; an asset sitting there means a publish failed
-after the upload, and the command prints the `gh release delete-asset` line to clear it. Failures
-deliberately leave the file in place so a retry does not re-upload 65 MB.
+after the upload, and the command prints the `gh release delete-asset` line to clear it. A failure leaves
+the file in place, because Instagram may still be reading it. Another try uploads its own copy.
 
 **Where the ads actually live** is Drive, under `AVP Tools\Organic Ads\` (root CLAUDE.md, "Where the files live"), not
 this repo. Drive cannot serve the API either: a share link returns an HTML page rather than the
@@ -265,7 +286,7 @@ container ever comes back `ERROR` with a healthy-looking file, suspect the conte
 ## Posting to Facebook, Threads and X
 
 Added 2026-11-13: every ad goes to Instagram, YouTube, TikTok, Facebook, Threads and X. The
-🔥 cut stays on Instagram (ManyChat runs only there); the other three get the "YouTube TikTok"
+🔥 cut stays on Instagram (comments are answered with a DM only there); the other three get the "YouTube TikTok"
 link-in-bio cut. Three scripts, each refusing any account but the brand's:
 
 - `scripts/avp_facebook.py post-reel` posts to the Facebook Page with the same Page token as
@@ -437,9 +458,8 @@ waiting, then delete the spare copy by hand in Studio (the token cannot delete).
 ## Where signups come from
 
 A link posted on a platform carries a tag, `?from=tiktok` or `?from=youtube` for example. The tool
-page copies it into a hidden `fields[source]` input on its Kit form, and it lands in the
-subscriber's **Source** custom field. An untagged visit records the referring site instead, or
-`direct`.
+page copies it into the hidden `fields[source]` input of its form, and our list keeps it with the
+subscriber. An untagged visit records the referring site instead, or `direct`.
 
 The hub has no form on it, so it hands the tag onward two ways, because each covers a gap in the
 other:
@@ -449,7 +469,11 @@ other:
 2. The link itself, rewritten to carry `?from=`, which survives a tool page opened in a window that
    does not inherit this tab's session storage.
 
-Keep tags short and lowercase, one per place: `tiktok`, `youtube`, `instagram`, `reddit`.
+Someone who comes from a post straight to one tool, then picks another on the hub, keeps the tag too: the hub also reads
+what the first tool's page left in `sessionStorage` (2026-12-25).
+
+Keep tags short and lowercase, one per place: `tiktok`, `youtube`, `instagram`, `reddit`. Not one per post: the daily
+report prints a line for each different tag, so `instagram-ad3` would split Instagram's total.
 
 ## The bio link
 
@@ -482,163 +506,29 @@ be on that tool's page or in its download, since the hub itself hands nothing ov
 
 ## What happens after someone subscribes
 
-Every tool's Kit form is wired the same way. A new tool needs all four pieces, or its funnel leaks
-quietly the way Cropduster's did until 2026-09-16:
+The list and the emails are our own, in the `time-tracker` repo (its README, "Our own email list"). This site holds the
+form, the same on every free tool's page:
 
-| | Chatterbox | Cropduster |
-|---|---|---|
-| Kit form | 9919442 | 9901490 |
-| Auto-confirm new subscribers | on | on |
-| Tag | `chatterbox` | `cropduster` |
-| Welcome sequence | Chatterbox welcome (2895956) | Cropduster welcome (2896045) |
-| Launch broadcast | to `cropduster` subscribers | to `chatterbox` subscribers |
+- It posts to `/api/mail/subscribe?tool=<slug>` on the Time Tracker, with `email_address`, `fields[source]` (where the
+  visitor came from, above), `referrer` and `host`.
+- The server keeps the address on that tool's list, sends the download email, and sends the browser on to
+  `/<tool>/thanks/`, or back to `/<tool>/?email=invalid`.
+- `/email-check.js` does not wait for that answer to open the download page (see above).
 
-**Auto-confirm is on**, so someone is a confirmed subscriber the moment they submit and can be
-reached by a broadcast. Kit still sends its confirmation email and that email still carries the
-download link, but nothing depends on the click any more, because the thank-you page hands over the
-zip itself. Before that, six of seventeen subscribers had given an address and received nothing:
-they never clicked, so Kit never delivered and never let them be mailed again.
+**A new free tool needs three things:**
 
-**The welcome sequence** is four emails, on days 0, 2, 5 and 9. The download; the one feature of
-that tool most people miss; the other free tool; then an open question about what to build next.
-Emails 1 and 2 are tool-specific. Emails 3 and 4 are the same text in both sequences apart from
-which tool they point at, so a new tool means writing two, not four. A Kit rule subscribes people to
-the sequence when they subscribe to that tool's form.
+1. Its email texts, marked ready, in time-tracker `src/lib/mail/content/<tool>.ts`. The server refuses the form until then.
+2. Its own `SUBSCRIBE_ACTION` at the top of its `web/build_landing.py`.
+3. `/email-check.js` on the last line of its `web/landing.template.html`, and `/editor.js` on the last line of its
+   `web/thanks.template.html`.
 
-**The tag comes from a rule, not from the form.** There are four rules: each tool's form subscribes
-people to its welcome sequence, and each also adds that tool's tag. The tag used to ride along with
-the website embed, which was enough until Instagram, because ManyChat hits the same form without
-it. The first two subscribers in from Instagram landed in a sequence carrying no tag at all.
-Every exclusion filter below keys off tags, so one untagged subscriber quietly defeats them all.
-Tagging on the rule covers every route in: website, Instagram, API.
+`node scripts/check_scripts.js` reads the last two on every page. The first it cannot see, and **a form the server refuses
+looks like one that worked**: the visitor gets the tool, but the address is lost and no email goes out. So sign up once
+yourself on launch day, and wait for the email.
 
-**Which Instagram post, though.** On 2026-09-16 the launch carousel had 16 views and the demo reel
-had 2,676, so the signups are the reel's, not the carousel's. Kit cannot tell them apart: both
-arrive with `source` set to `instagram`, because that is all the link carries. If the two ever need
-separating, the `?from=` value is the place to do it.
-
-As of 2026-09-21 that ambiguity covers **four** posts: the launch carousel, and organic ads 1, 2 and
-3. All four send people through the same bio link, so `instagram` is at once the tag carrying the
-most signups and the least informative one on the list. YouTube and TikTok avoid this only because
-`/cb/yt` and `/cb/tt` are separate links and each carries one post at a time.
-
-**Giving a post its own `?from=` value is not the free fix this file used to call it.** The obvious
-move is a suffixed value, `instagram-ad3` say, decided before the post goes up. The cost only shows
-up in the daily Telegram report: `newBySource` in `time-tracker/src/lib/kit.ts` groups the raw Kit
-`source` string with **no normalisation** and prints one bullet per distinct value, so a suffix
-appears as a row *separate from* `instagram` and the per-platform total has to be summed by hand.
-Ad 3 therefore shipped with a bare `?from=instagram` (2026-09-21): the report answers "which
-platform", which is the question actually being asked of it, and per-post attribution is not worth
-fragmenting it. Suffix a post only when that post's own numbers matter more than the platform line,
-and expect to add the rows up afterwards. The same applies to `youtube` and `tiktok`, which `/cb/yt`
-and `/cb/tt` carry.
-
-**Where the twenty subscribers came from**, read with `kit_list.py` on 2026-09-17:
-
-| Source | Confirmed | Unconfirmed |
-|---|---|---|
-| `instagram` | 5 | 4 |
-| `youtube` | 4 | 2 |
-| `direct` | 1 | 0 |
-| `tiktok` | 0 | 0 |
-| untagged or test | 4 | 0 |
-
-**TikTok has produced nothing.** The first organic ad went there on 2026-09-15, the second on
-2026-09-17 and the third on 2026-09-21, the bio link is `/cb/tt` and it carries `?from=tiktok`, so
-a signup would be attributed correctly if one arrived. None has. Instagram, running the same
-footage with a ManyChat keyword in front of it, is the largest single source. That is one
-platform's worth of evidence and not a verdict: the Instagram cut asks for a comment and answers
-with a DM, while the TikTok cut asks people to go and find a link in a bio, so the gap may be the
-call to action rather than the audience. Worth re-reading once ad 3 has run a week.
-
-Sequences are a paid Kit feature (Creator Monthly, from 2026-09-23). `scripts/kit_list.py` in
-the Cropduster repo reads the list from the API without a browser, and `scripts/kit_emails.py`
-beside it prints the sequences and the broadcast as text for review.
-
-**One welcome sequence per product, one broadcast per launch.** The sequence is the evergreen part:
-it runs for anyone who ever downloads that tool, and it is written to still make sense a year later,
-so it carries no dates and no version numbers. A launch instead gets a single broadcast, sent once
-to the *other* tool's subscribers, and that one can be specific about the day. A new tool therefore
-means one new sequence and one new broadcast, never a second sequence aimed at the same people.
-
-Chatterbox is the exception that proves it. Its broadcast was written when the sequences reached
-almost nobody, so it was covering a backlog rather than announcing a launch, and it is being retired
-unsent for the reason below. A real launch broadcast still earns its place: by the time a third tool
-ships, the first two lists will be in their sequences, and no existing sequence mentions a tool that
-did not exist when it was written.
-
-> **Superseded 2026-10-03.** The sequences no longer filter on each other's tool tags. Emails 1 and 3 now skip
-> anyone holding two or more tools (`multi-tool`), and emails 2 and 4 skip people for whom that tool was not
-> their first (`extra-<tool>`); the rules are in the tool-launch skill, 3.3. The two paragraphs below are how it
-> started, with two tools.
-
-**Email 3 excludes the tool it is promoting.** Someone who owns both tools should not be pitched
-either one, so Chatterbox email 3 excludes the `cropduster` tag and Cropduster email 3 excludes
-`chatterbox`. The filter is per email, set with the funnel icon beside *On days* in the sequence
-editor, and it does not exist in Kit's v4 API: the sequence email model carries no condition field,
-so this can only be set and checked in the browser. The sidebar shows a small funnel on any email
-that has one.
-
-**Email 4 is filtered on one side only.** It is the same text in both sequences, so someone in both
-would otherwise be asked the same question twice, four days apart. Cropduster's copy excludes
-`chatterbox`; Chatterbox's carries no filter. Filtering both would mean a two-tool subscriber is
-never asked at all, which is the trap worth remembering when a third tool arrives.
-
-Both sequences went live on 2026-09-16 with all four emails published. Note that publishing does not
-enrol anyone retroactively: the Kit rule fires on the subscribe event, so subscribers who arrived
-before a sequence was publishable are simply not in it, and adding them is a manual decision.
-
-**A broadcast reaches people a sequence cannot.** "Why the tools live inside your editor" (25953928)
-went to all 11 tagged subscribers on 2026-09-16: a plain letter, no links, no images, whose only ask
-is a reply, because a reply is the strongest engagement signal a mailbox provider reads. It exists
-because publishing the sequences reached almost nobody, for the reason above.
-
-**The backlog gets enrolled, not broadcast at.** As of 2026-09-16, 11 of 13 confirmed subscribers
-are in no sequence: they downloaded before their sequence could enrol them, and the rule only fires
-on the subscribe event. The plan is to add them by hand rather than mail them a one-off:
-
-| Wave | Who | Sequence | What they get |
-|---|---|---|---|
-| 1 | 7 cropduster-only | Cropduster welcome | 4 emails, the Chatterbox pitch on day 5 |
-| 2 | 3 chatterbox-only | Chatterbox welcome | 4 emails, the Cropduster pitch on day 5 |
-| 3 | 1 holding both tags | Chatterbox welcome only | 3 emails, both pitches filtered out |
-
-Which retires "I made a second one" (25949900) rather than sending it. Wave 1's day-5 email is the
-same Chatterbox pitch to the same seven people, so doing both would pitch them twice. The broadcast
-only ever existed to cover ground the sequence could not; enrolling them covers it better, because
-the pitch arrives after three emails that earn it instead of on its own.
-
-The person holding both tags goes into one sequence only. In both, they would get two download
-emails on the same day, and nothing here sends more than one email a day to anyone.
-
-This was held until Chatterbox's bugs were fixed: wave 1 sends people to download Chatterbox and
-wave 2's second email teaches its highlighter in detail, so neither could go out while the
-highlighter did not draw in Premiere. **Chatterbox 1.0.4 (2026-09-16) fixed the editor's whole
-report** in both editors. The waves waited on a tester confirming it, because shipping a build and
-trusting one are different gates, and the waves are the thing that tells people to go and get it.
-That tester (a Mac, Premiere in Spanish) took it through 1.0.5 to 1.0.9; the report on 1.0.9 found
-nothing left in Premiere and one Resolve fault, a card that shrank at a lower Timeline Playback
-Resolution. **1.0.10 (2026-09-19) fixes it**, confirmed in Resolve on Windows, and the download
-here is that build.
-
-**A release can quietly invalidate the sequence copy.** 1.0.4 moved Draw-on, Delay and Easing into
-Resolve, where they had been a Premiere-only substitute for keyframing, and replaced the seven
-marker-colour presets with a swatch. Chatterbox email 2 described the old behaviour and its
-screenshot showed the old panel, so both went wrong the moment the build shipped, and nothing in
-Kit would ever have said so. Read the sequence emails against the release notes whenever a tool
-ships. The download link survives a version bump; the copy explaining the tool does not, and
-neither does a screenshot of its inspector.
-
-**Three places Kit's API answers 200 and does nothing.** Read the result back after every write:
-
-- `content` on a **published** sequence email is dropped silently. Unpublish, write, republish.
-  `subject` and `preview_text` update fine either way, which is what makes it easy to miss.
-- A broadcast `subscriber_filter` takes only **one** group. Sending `all` and `none` together
-  returns 422, so the two-group filter on 25949900 had to be built in the browser. The API reads
-  two groups back quite happily; it just will not write them.
-- `GET /tags/{id}/subscribers` lags. `GET /subscribers/{id}/tags` is the one to trust: after two
-  people were tagged it went on listing the stale count for the rest of the session, which reads
-  exactly like a failed write.
+**A release can make the email texts wrong without a word.** The download link survives a new version; the lines that
+explain the tool do not, and neither does a picture of its panel. Read the tool's emails against the release notes every
+time.
 
 ## Downloads carry no version
 

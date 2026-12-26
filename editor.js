@@ -3,10 +3,19 @@
  *
  * email-check.js keeps the address the visitor sent in sessionStorage ("avp_email"); without it (an
  * update link, another tab) this shows nothing. A tap posts {email, editor} to the time-tracker,
- * which fills Kit's "Editor" field only when it is blank (time-tracker README, "Editor Field").
+ * which keeps the first answer of each person (time-tracker README, "Editor Field").
  * The page thanks them whatever the answer, and asks once per signup.
  * Every thank-you page loads it: <script src="/editor.js" defer></script>.
  */
+
+// First, on a phone: the files are for a computer, and an app's own browser may refuse one without a word. Point at the
+// email, and at this page too: the page opens whatever the server did with the form, so the email may not have gone.
+(function () {
+  var lede = document.querySelector("main .lede"), ua = navigator.userAgent;
+  if (lede && document.querySelector("main .get a[download]") && (/Android|iPhone|iPad|iPod/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)))
+    lede.insertAdjacentHTML("beforeend", " <b>On your phone? Open that email, or this page, on your computer.</b>");
+})();
+
 (function () {
   var URL_SAVE = "https://time-tracker-production-0a32.up.railway.app/api/kit/editor";
   var CHOICES = [["resolve", "Resolve"], ["premiere", "Premiere"], ["final cut", "Final Cut"], ["after effects", "After Effects"], ["capcut", "CapCut"], ["other", "Something else"]];

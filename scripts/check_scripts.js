@@ -691,14 +691,14 @@ function styles() {
 /* ---------------- the fonts: inside each page, not at Google ---------------- */
 
 // A page that asks Google for its letters is blank until Google answers, and its button jumps when they arrive. A tool page
-// built from an older template, or a new page, would bring that back. clipping/ is old and nothing links to it.
+// built from an older template, or a new page, would bring that back.
 function fonts() {
   const pages = {};
   (function look(folder) {
     for (const entry of fs.readdirSync(path.join(ROOT, folder), { withFileTypes: true })) {
       const name = path.posix.join(folder, entry.name);
       if (!entry.isDirectory()) { if (name.endsWith(".html")) pages[name] = read(name); }
-      else if (!name.startsWith(".") && !["art", "clipping", "scripts"].includes(name)) look(name);
+      else if (!name.startsWith(".") && !["art", "scripts"].includes(name)) look(name);
     }
   })("");
   const lines = (name) => (pages[name].match(/<style>\n\/\* The page's fonts[^<]*<\/style><script data-fonts>[^<]*<\/script>\n/) || [""])[0];

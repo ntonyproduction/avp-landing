@@ -830,6 +830,8 @@ function steps() {
     for (const words of untrue[page]) if (raw.includes(words) || plain.includes(words)) again.push(`${page}: ${words}`);
   }
   check("no page says again what was put right on it", !again.length, again);
+  // The one from the Mac App Store probably never sees an effect that an installer puts outside of it.
+  check("  and the page of Tellybox says which Resolve it needs on a Mac", read("tellybox/index.html").includes("Resolve from Blackmagic's website, not from the Mac App Store"));
 }
 
 /* ---------------- the thank-you pages: opened on a phone ---------------- */

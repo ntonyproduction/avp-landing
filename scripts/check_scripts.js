@@ -691,14 +691,14 @@ function styles() {
 /* ---------------- the fonts: inside each page, not at Google ---------------- */
 
 // A page that asks Google for its letters is blank until Google answers, and its button jumps when they arrive. A tool page
-// built from an older template, or a new page, would bring that back. clipping/ is old and nothing links to it.
+// built from an older template, or a new page, would bring that back.
 function fonts() {
   const pages = {};
   (function look(folder) {
     for (const entry of fs.readdirSync(path.join(ROOT, folder), { withFileTypes: true })) {
       const name = path.posix.join(folder, entry.name);
       if (!entry.isDirectory()) { if (name.endsWith(".html")) pages[name] = read(name); }
-      else if (!name.startsWith(".") && !["art", "clipping", "scripts"].includes(name)) look(name);
+      else if (!name.startsWith(".") && !["art", "scripts"].includes(name)) look(name);
     }
   })("");
   const lines = (name) => (pages[name].match(/<style>\n\/\* The page's fonts[^<]*<\/style><script data-fonts>[^<]*<\/script>\n/) || [""])[0];
@@ -808,16 +808,24 @@ function steps() {
   // Said until 2026-12-25, and not what the tool does. A page built again from a tool's older template brings them back.
   const untrue = {
     "pixelito/thanks": ["drop it on a clip with movement in it and press play"],
+    "pixelito": ["onto a clip in Resolve or Premiere"],
     "velvox/thanks": ["where to scan"],
     "velvox": ["nine stages, in this order"],
-    "ramper/thanks": ["(M in Resolve) and"],
+    "ramper/thanks": ["(M in Resolve) and", "Apple silicon &middot;"],
     "ramper": ["how slow your footage can go before it starts to smear"],
     "titulo": ["Type in three boxes", "Type three lines"],
     "textback/thanks": ["Resolve Studio, to place it"],
-    "paperboy": ["the clip lands on your timeline with its sound"],
+    "textback": ["58-second tour"],
+    "paperboy/thanks": ["Resolve Studio, to place it"],
+    "paperboy": ["the clip lands on your timeline with its sound", "<dd>Studio<small>"],
     "sidekick": ["Draw the box and that is exactly what fills the screen"],
     "trawler/thanks": ["to pick your section and press HAUL"],
-    "trawler": ["Trawler 1.2, as it opens"],
+    "trawler": ["Trawler 1.2, as it opens", "Video arrives as an H.264 MP4", "H.264 video up to the source's quality"],
+    "cropduster": ["survives on every handset"],
+    "chatterbox": ["The card scales to the frame, so", "position and zoom, or keep"],
+    "shutterdrag": ["On a real edit", "any frame rate"],
+    "privacy": ["sends our emails and holds the email list", "come from Google Fonts", "until you unsubscribe or ask us to delete it"],
+    "data-deletion": ["the editor you told us and which tools you downloaded."],
   };
   const again = [];
   for (const page of Object.keys(untrue)) {
@@ -825,6 +833,8 @@ function steps() {
     for (const words of untrue[page]) if (raw.includes(words) || plain.includes(words)) again.push(`${page}: ${words}`);
   }
   check("no page says again what was put right on it", !again.length, again);
+  // The one from the Mac App Store probably never sees an effect that an installer puts outside of it.
+  check("  and the page of Tellybox says which Resolve it needs on a Mac", read("tellybox/index.html").includes("Resolve from Blackmagic's website, not from the Mac App Store"));
 }
 
 /* ---------------- the thank-you pages: opened on a phone ---------------- */

@@ -598,6 +598,9 @@ function source() {
   const got = [opens("?from=TikTok", { ramper_source: "x" }), opens("", { avp_email: "a@b.co", ramper_source: "tiktok" }), opens("", { ramper_source: "x", avp_source: "tiktok" }), opens("", { avp_email: "a@b.co" })];
   check("the home page hands on where a visitor came from, also when they landed on a tool page first",
     got.join(" ") === "?from=tiktok ?from=tiktok ?from=tiktok ", got);
+  const spoke = [opens("?from=instagram&lang=fr", {}), opens("?lang=ES", {}), opens("", { avp_lang: "fr", avp_source: "instagram" })];
+  check("  and the language of the Instagram reel that sent them, so their emails come in it",
+    spoke.join(" ") === "?from=instagram&lang=fr ?lang=es ?from=instagram&lang=fr", spoke);
 }
 
 // The hat and the lights. `american`: a browser that writes every date with the month first, as those of early 2023 do.

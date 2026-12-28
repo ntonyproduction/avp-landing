@@ -472,6 +472,11 @@ other:
 Someone who comes from a post straight to one tool, then picks another on the hub, keeps the tag too: the hub also reads
 what the first tool's page left in `sessionStorage` (2026-12-25).
 
+**The language goes the same way** (2026-12-28). The message from a French or Spanish Instagram reel links with `?lang=fr` or
+`?lang=es`; a tool page's form sends its own address along and the server saves the language as the person's `lang-` tag, so
+their emails come in it. A reel for several tools links to the hub, which used to drop it: the hub now puts `lang` on the
+cards' links beside `from`, and keeps it in `sessionStorage` as `avp_lang`.
+
 Keep tags short and lowercase, one per place: `tiktok`, `youtube`, `instagram`, `reddit`. Not one per post: the daily
 report prints a line for each different tag, so `instagram-ad3` would split Instagram's total.
 

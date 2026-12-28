@@ -459,11 +459,16 @@
   //      with the tag under that tool's own key (ramper_source), which is read here too.
   //   2. the link itself, which survives a tool page opened in a window that does not inherit
   //      this tab's session storage.
+  // The same for ?lang=, which the message from a French or Spanish Instagram reel puts on its link. The tool page's form
+  // sends its own address along, and the server saves the language it finds there (time-tracker, api/mail/subscribe).
   // No form lives on this page.
   (function () {
-    var KEYS = ["avp_source", "cropduster_source"], tag = "";
+    var KEYS = ["avp_source", "cropduster_source"], tag = "", lang = "", add = [];
     try {
       var q = new URLSearchParams(location.search);
+      lang = (q.get("lang") || "").toLowerCase().replace(/[^a-z-]/g, "").slice(0, 10);
+      if (lang) sessionStorage.setItem("avp_lang", lang);
+      else lang = sessionStorage.getItem("avp_lang") || "";
       tag = (q.get("from") || q.get("utm_source") || "").toLowerCase().replace(/[^a-z0-9_-]/g, "").slice(0, 40);
       if (tag) { for (var k = 0; k < KEYS.length; k++) sessionStorage.setItem(KEYS[k], tag); }
       else {
@@ -472,12 +477,14 @@
           if (/_source$/.test(sessionStorage.key(j))) tag = sessionStorage.getItem(sessionStorage.key(j)) || "";
       }
     } catch (e) {}
-    if (!tag) return;
+    if (tag) add.push("from=" + encodeURIComponent(tag));
+    if (lang) add.push("lang=" + encodeURIComponent(lang));
+    if (!add.length) return;
     var links = document.querySelectorAll("a[data-keep-source]");
     for (var i = 0; i < links.length; i++) {
       var href = links[i].getAttribute("href");
       if (!href || /^(https?:|mailto:|#)/.test(href)) continue;
-      links[i].setAttribute("href", href + (href.indexOf("?") < 0 ? "?" : "&") + "from=" + encodeURIComponent(tag));
+      links[i].setAttribute("href", href + (href.indexOf("?") < 0 ? "?" : "&") + add.join("&"));
     }
   })();
 </script>

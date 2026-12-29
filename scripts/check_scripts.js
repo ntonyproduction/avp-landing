@@ -603,6 +603,77 @@ function source() {
     spoke.join(" ") === "?from=instagram&lang=fr ?lang=es ?from=instagram&lang=fr", spoke);
 }
 
+// The visit counter (/visit.js). `tab` and `browser` are what the tab and the browser already hold; `from` is the page
+// the visitor came from. Returns what was sent to the server.
+function visit(address, { tab = {}, browser = {}, from = "", driven = false, early = false } = {}) {
+  const sent = [], waiting = [];
+  const store = (held) => ({
+    get length() { return Object.keys(held).length; }, key: (n) => Object.keys(held)[n],
+    getItem: (key) => (key in held ? held[key] : null), setItem: (key, value) => { held[key] = String(value); }, removeItem: (key) => { delete held[key]; },
+  });
+  const sandbox = {
+    URL, URLSearchParams, JSON, location: new URL(address), navigator: { webdriver: driven },
+    document: { referrer: from, prerendering: early, addEventListener: (type, fn) => waiting.push(fn) },
+    sessionStorage: store(tab), localStorage: store(browser),
+    fetch: (to, o) => { sent.push({ to, ...o, body: JSON.parse(o.body) }); return Promise.reject(new Error("the server is away")); },
+  };
+  sandbox.window = sandbox;
+  vm.runInNewContext(read("visit.js"), sandbox);
+  sent.opened = () => waiting.forEach((fn) => fn());
+  return sent;
+}
+function visits() {
+  const SITE = "https://audiovisionproductions.ca";
+  const said = (sent) => sent.map((s) => s.body.page + " " + s.body.source).join(", ");
+  const tab = {};
+  const first = visit(SITE + "/trawler/?from=TikTok", { tab });
+  check("a tool page counts one visit, with the word its form saves as the source",
+    said(first) === "trawler tiktok" && /\/api\/visit$/.test(first[0].to) && first[0].method === "POST", first);
+  check("  with no cookie sent, no permission asked, and nothing but the page and the source",
+    first[0].credentials === "omit" && first[0].mode === "no-cors" && Object.keys(first[0].body).join() === "page,source", first[0]);
+  check("  and a reload in the same tab is not a second visit", !visit(SITE + "/trawler/?from=TikTok", { tab }).length);
+  check("  while another tool in that tab is", said(visit(SITE + "/ramper/", { tab })) === "ramper direct");
+  const got = [
+    visit(SITE + "/trawler/", { tab: { trawler_source: "youtube" } }),
+    visit(SITE + "/trawler/", { tab: { ramper_source: "youtube" }, from: "https://l.instagram.com/?u=x" }),
+    visit(SITE + "/trawler/index.html?utm_source=reddit"),
+    visit(SITE + "/", { tab: { ramper_source: "tiktok" } }),
+    visit("https://www.audiovisionproductions.ca/?from=instagram&lang=fr"),
+    visit(SITE + "/sidekick/", { from: "https://www.google.com/" }),
+  ].map(said);
+  check("the source is the link's tag, else what the tab kept, else the site they came from, else direct",
+    got.join(" | ") === "trawler youtube | trawler instagram.com | trawler reddit | home tiktok | home instagram | sidekick google.com", got);
+  const none = {
+    "a preview on this computer": visit("http://localhost:8080/trawler/"),
+    "a copy on another site": visit("https://audiovisionproductions.ca.example.com/trawler/"),
+    "a browser driven by a test": visit(SITE + "/trawler/", { driven: true }),
+    "a thank-you page": visit(SITE + "/trawler/thanks/"),
+    "a short link": visit(SITE + "/cd/yt/"),
+    "an address that is no page name": visit(SITE + "/Trawler/"),
+  };
+  const counted = Object.keys(none).filter((what) => none[what].length);
+  check("not counted: a preview, a copy elsewhere, a test, a thank-you page, a short link", !counted.length, counted);
+  const browser = {};
+  const off = [visit(SITE + "/?count=off", { browser }), visit(SITE + "/trawler/", { browser }), visit(SITE + "/trawler/?count=on", { browser })].map((s) => s.length);
+  check("?count=off keeps this browser out of the count until ?count=on", off.join() === "0,0,1", off);
+  const early = visit(SITE + "/trawler/", { early: true });
+  const before = early.length;
+  early.opened();
+  check("a page the browser loaded ahead of time counts when it is opened", before === 0 && early.length === 1, [before, early.length]);
+
+  // Every page that should count loads it: the tool pages through /email-check.js, the others by themselves.
+  const head = element("head");
+  const sandbox = { document: { head, querySelectorAll: () => [], createElement: (tag) => element(tag) }, location: new URL(SITE + "/flipbook/"), URLSearchParams };
+  sandbox.window = sandbox;
+  vm.runInNewContext(SOURCE, sandbox);
+  check("/email-check.js brings the counter to every tool page", head.children.map((c) => c.tag + " " + c.src).join() === "script /visit.js", head.children.map((c) => c.src));
+  const pages = fs.readdirSync(ROOT).filter((dir) => fs.existsSync(path.join(ROOT, dir, "thanks", "index.html")) && fs.existsSync(path.join(ROOT, dir, "index.html")));
+  const blind = pages.concat([""]).filter((dir) => !/<script src="\/(visit|email-check)\.js" defer><\/script>/.test(read(path.join(dir, "index.html"))));
+  check("the home page and every tool's page load it", pages.length >= 13 && !blind.length, blind);
+  check("the privacy page says visits are counted, and that nothing about the visitor is kept",
+    /counts visits/.test(read("privacy/index.html")) && /keeps nothing else/.test(read("privacy/index.html")) && !/runs no analytics/.test(read("privacy/index.html")));
+}
+
 // The hat and the lights. `american`: a browser that writes every date with the month first, as those of early 2023 do.
 function christmas() {
   const lit = (when, american) => {
@@ -920,6 +991,7 @@ function wires() {
   passedClips();
   playButton();
   source();
+  visits();
   christmas();
   pictures();
   heads();

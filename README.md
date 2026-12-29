@@ -53,6 +53,7 @@ writes over the page here, so a repair made only here is gone.
 | `favicon.ico` | The small picture in the browser's tab: `art/avp-logo.png` at 16, 32 and 48 pixels. Browsers ask for it by that name, so no page mentions it. |
 | `fonts/` | Montserrat's other alphabets (extended Latin, Cyrillic, Vietnamese). A page fetches one only when it uses it. The everyday letters are inside each page, see "The fonts are inside every page" below. |
 | `thank-you/index.html` | Where Polar sends a buyer after paying for **any** paid tool. It names no tool, so it can sit in this public repo before a paid tool is announced. It reads `checkout_id` from its URL and points **Get your download** at the relay in the `time-tracker` repo (`DOWNLOAD_ROUTE` in its script), which checks the payment and opens the buyer's Polar download page. It first asks the relay's order route (`ORDER_ROUTE`) what was bought, and says nothing about the payment before the answer is there. A download keeps the **Get your download** button. A licence key is shown on the page with a Copy button and the steps to unlock; the relay sends each product's steps, so the page still names no tool. If the relay cannot read the order (for example a sandbox checkout while Railway is on production), the page says that everything is on the Polar page and that the receipt email links to it (the email holds no key), its button goes straight to Polar's sign-in page, and it asks again every 3 seconds for about a minute. It strips the session token Polar appends from the address bar. Without a `checkout_id` it shows where to find the receipt. Written by hand, here. |
+| `visit.js` | Counts one visit to the hub or a tool's page, without a cookie. See "How many visit" below. |
 | `404.html` | What GitHub Pages shows for an address that is not there: one line and a link to all the tools. It is shown at any depth, so every link in it starts with `/`. GitHub takes `/Ramper/` and `/ramper/` for two pages, so an address typed with a capital goes on to the small-letter one. |
 | `clipping/` | The old clipping-service page, kept after the tools hub took over the root. Nothing links to it; it is reachable only by its URL. |
 | `scripts/check_scripts.js`, `scripts/check_scripts.py` | The two checks to run before a push, see "Before you push". |
@@ -479,6 +480,25 @@ cards' links beside `from`, and keeps it in `sessionStorage` as `avp_lang`.
 
 Keep tags short and lowercase, one per place: `tiktok`, `youtube`, `instagram`, `reddit`. Not one per post: the daily
 report prints a line for each different tag, so `instagram-ad3` would split Instagram's total.
+
+## How many visit
+
+The downloads never said how many people saw a page: 10 downloads from 20 visitors and 10 from 2,000 looked the same.
+Since 2026-12-28 `/visit.js` counts the visits, and AVP Dashboard's Visits view sets them against the downloads.
+
+- **What it sends:** one line to the Time Tracker (`POST /api/visit`), once a tab: the page (`trawler`, or `home` for the
+  hub) and the source, the same word the form saves with a signup (above). The server adds one to that day's count and keeps
+  nothing else: no address, no browser, no id (time-tracker's README, "Visits to the tools site"). So it counts visits, not
+  people, and it needs no consent banner. **No cookie, and it must stay that way:** anything that could tell two visitors
+  apart (an id, a cookie, a fingerprint) would need consent first under Quebec's Law 25, and the privacy page would be wrong.
+- **Who loads it:** every tool page already loads `/email-check.js`, which brings it along, so no tool's template had to
+  change. A page with no form loads it by itself, with `<script src="/visit.js" defer></script>` as its last line: the hub,
+  and Sidekick's page (also in Sidekick's own `web/landing.template.html`, or its next build drops it).
+- **What it leaves out:** thank-you pages and short links, a preview on this computer, a browser driven by a test, and
+  crawlers (the server drops those). Visitors whose ad blocker stops the request are missed, so the real number is a little higher.
+- **Your own visits:** open any page once with `?count=off` and that browser is never counted again (`?count=on` undoes it).
+  Do it once on each browser and phone you use.
+- **The privacy page says what is counted.** Change `visit.js`, the server and `privacy/index.html` together.
 
 ## The bio link
 

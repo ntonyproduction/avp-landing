@@ -2,6 +2,10 @@
 
     python cover_frame.py <cover.jpg> "<ad> - YouTube.mp4"
     python cover_frame.py <cover.jpg> "<ad> - TikTok.mp4" --frames 1
+    python cover_frame.py <a.jpg> <b.jpg> <c.jpg> "<ad> - YouTube TikTok.mp4"
+
+With several covers (the weekly batch, avp-landing README "Posting the daily ad"), each gets its own half second, in
+order, so Anthony picks between them in the YouTube app's frame picker and scripts/ad_queue.py reads back which one.
 
 writes "<ad> - YouTube (cover).mp4" next to the video: half a second of the cover, then the ad, with half a second of
 silence ahead of its audio. The frame rate, size and audio format are read from the ad, so the join is seamless at 24
@@ -54,12 +58,14 @@ def loudness(video: Path) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cover")
-    ap.add_argument("video")
+    ap.add_argument("files", nargs="+", metavar="cover ... video", help="one or more covers, then the video")
     ap.add_argument("--frames", type=int, help="frames of cover on the front (default: half a second)")
+    ap.add_argument("--out", help="where to write the result (default: next to the video)")
     a = ap.parse_args()
-    cover, video = Path(a.cover), Path(a.video)
-    for f in (cover, video):
+    if len(a.files) < 2:
+        sys.exit("give at least one cover and the video")
+    covers, video = [Path(f) for f in a.files[:-1]], Path(a.files[-1])
+    for f in (*covers, video):
         if not f.is_file():
             sys.exit(f"not found: {f}")
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
@@ -69,36 +75,41 @@ def main() -> None:
     n = a.frames if a.frames is not None else round(fps * LEAD)   # half a second: 12 at 24 fps, 15 at 29.97
     if n < 1:
         sys.exit("--frames must be at least 1")
-    out = video.with_name(f"{video.stem} (cover){video.suffix}")
+    k = len(covers)
+    out = Path(a.out) if a.out else video.with_name(f"{video.stem} ({'cover' if k == 1 else 'covers'}){video.suffix}")
 
-    cmd = ["ffmpeg", "-v", "error", "-y", "-loop", "1", "-framerate", p["fps"], "-i", str(cover), "-i", str(video)]
-    vf = (f"[0:v]scale={p['w']}:{p['h']}:force_original_aspect_ratio=increase,crop={p['w']}:{p['h']},"
-          f"trim=end_frame={n},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[c];[1:v]setsar=1[v];"
-          f"[c][v]concat=n=2:v=1:a=0[vo]")
+    cmd = ["ffmpeg", "-v", "error", "-y"]
+    for c in covers:
+        cmd += ["-loop", "1", "-framerate", p["fps"], "-i", str(c)]
+    cmd += ["-i", str(video)]
+    vf = "".join(f"[{i}:v]scale={p['w']}:{p['h']}:force_original_aspect_ratio=increase,crop={p['w']}:{p['h']},"
+                 f"trim=end_frame={n},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[c{i}];" for i in range(k))
+    vf += f"[{k}:v]setsar=1[v];" + "".join(f"[c{i}]" for i in range(k)) + f"[v]concat=n={k + 1}:v=1:a=0[vo]"
     maps = ["-map", "[vo]"]
     if p["rate"]:
-        cmd += ["-f", "lavfi", "-t", str(float(Fraction(n) / fps)), "-i",
+        cmd += ["-f", "lavfi", "-t", str(float(Fraction(n * k) / fps)), "-i",
                 f"anullsrc=r={p['rate']}:cl={p['layout']}"]
-        vf += ";[2:a][1:a]concat=n=2:v=0:a=1[ao]"
+        vf += f";[{k + 1}:a][{k}:a]concat=n=2:v=0:a=1[ao]"
         maps += ["-map", "[ao]"]
     cmd += ["-filter_complex", vf, *maps, "-c:v", "libx264", "-preset", "slow", "-crf", "16",
             "-pix_fmt", "yuv420p", "-r", p["fps"]]
     if p["rate"]:
         cmd += ["-c:a", "aac", "-b:a", "256k"]
     cmd += ["-movflags", "+faststart", str(out)]
-    print(f"{video.name}: {p['w']}x{p['h']} at {p['fps']} fps, {n} frames of {cover.name} on the front")
+    print(f"{video.name}: {p['w']}x{p['h']} at {p['fps']} fps, {n} frames each of "
+          f"{', '.join(c.name for c in covers)} on the front")
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
         sys.exit(f"ffmpeg failed: {r.stderr.strip()[-600:]}")
 
-    got, want = frames(out), frames(video) + n
+    got, want = frames(out), frames(video) + n * k
     print(f"wrote {out}")
-    print(f"  frames {got} (the ad's {want - n} + {n} of cover){'' if got == want else '  !! expected ' + str(want)}")
+    print(f"  frames {got} (the ad's {want - n * k} + {n * k} of cover){'' if got == want else '  !! expected ' + str(want)}")
     print(f"  loudness {loudness(out)} (the gate: -16 to -14)")
     if a.frames == 1:
         print("  one cover frame: TikTok's default cover. Check it is the cover in the uploader's picker.")
     else:
-        print(f"  trim point: frame {n + 1} (first frame of the ad). Upload private or scheduled, never public.")
+        print(f"  trim point: frame {n * k + 1} (first frame of the ad). Upload private or scheduled, never public.")
 
 
 if __name__ == "__main__":

@@ -185,6 +185,17 @@ def covers(card: dict, n: int | None, entry: dict) -> list[Path]:
     return [found[x] for x in "abc"] if len(found) == 3 else [found[x] for x in "abc" if x in found]
 
 
+def off_youtube(card: dict, entry: dict) -> bool:
+    """An ad that shows Trawler stays off YouTube, whatever tool its card is under (Anthony, 2026-12-23, on AVP ad 1,
+    whose first tip is Trawler). Read from the card's title and notes; `set <card> noyoutube yes|no` decides by hand."""
+    if slug(card["tool"]) in NO_YOUTUBE:
+        return True
+    if entry.get("noyoutube"):
+        return entry["noyoutube"] == "yes"
+    words = f"{card.get('title') or ''} {card.get('notes') or ''}".lower()
+    return any(t in words for t in NO_YOUTUBE)
+
+
 def describe(card: dict, q: dict, rows: list[dict]) -> dict:
     entry = q["ads"].get(str(card["number"]), {})
     n = ad_number(card, entry, rows)
@@ -200,7 +211,7 @@ def describe(card: dict, q: dict, rows: list[dict]) -> dict:
         missing.append("YouTube TikTok cut")
     if len(cv) < 3:
         missing.append(f"covers ({len(cv)} of 3)")
-    needs_yt = slug(card["tool"]) not in NO_YOUTUBE
+    needs_yt = not off_youtube(card, entry)
     pick = entry.get("pick")
     if not pick:
         missing.append("cover pick" + ("" if not needs_yt else " (in the YouTube app)" if yt.get("id")
@@ -428,6 +439,10 @@ def cmd_set(a) -> int:
         entry["covers"] = [s.strip() for s in a.value.split(",")]
     elif a.key == "youtube":
         entry.setdefault("youtube", {})["id"] = a.value
+    elif a.key == "noyoutube":
+        if a.value.lower() not in ("yes", "no"):
+            sys.exit("noyoutube takes yes or no")
+        entry["noyoutube"] = a.value.lower()
     elif a.key == "ad":
         entry["ad"] = int(a.value)
     else:
@@ -449,7 +464,7 @@ def main() -> int:
     p.add_argument("tool"); p.add_argument("why", nargs="?"); p.add_argument("--unhold", action="store_true")
     p.set_defaults(fn=cmd_hold)
     p = sub.add_parser("set"); p.add_argument("card"); p.add_argument("key",
-        choices=["ad", "instagram", "link", "covers", "pick", "youtube", "poston", "cutfrom"]); p.add_argument("value")
+        choices=["ad", "instagram", "link", "covers", "pick", "youtube", "noyoutube", "poston", "cutfrom"]); p.add_argument("value")
     p.set_defaults(fn=cmd_set)
     a = ap.parse_args()
     return a.fn(a)

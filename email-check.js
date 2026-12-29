@@ -9,8 +9,18 @@
  * It also sends the form, and opens the download page itself (send, below), so the visitor gets the tool even when
  * the server cannot answer.
  * Every page with a sign-up form loads it: <script src="/email-check.js" defer>.
+ *
+ * It also brings /visit.js with it, which counts the visit (no cookie, nothing about the visitor): every tool page loads
+ * this file already, so no tool's template had to change for it.
  */
 (function () {
+  try {
+    var counter = document.createElement("script");
+    counter.src = "/visit.js";
+    counter.async = true;
+    document.head.appendChild(counter);
+  } catch (e) {}
+
   // Real domains, never "corrected". Montreal-heavy list, so the .ca and .fr providers are here too.
   var KNOWN = [
     "gmail.com", "googlemail.com", "hotmail.com", "hotmail.ca", "hotmail.fr", "hotmail.co.uk",

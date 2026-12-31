@@ -191,42 +191,87 @@
   .quote figcaption{margin-top:auto; font-size:.92rem; color:var(--ink-dim)}
   .quote figcaption b{color:var(--ink); font-weight:600}
 
-  /* Christmas: a hat on the logo and a string of lights under the header, December 1 to January 1 (Montreal days),
-     every year by itself. Decorations only: the page's colours stay the house blue. Drawn like Time Tracker's
-     (time-tracker src/components/Christmas.tsx). */
-  .xmas-hat, .xmas-lights{display:none}
+  /* The seasons, every year by themselves (Montreal days). Christmas, December 1 to 31: a Santa hat on the logo and a
+     string of lights under the header. New Year, January 1 to 7: a party hat, gold lights and fireworks behind the
+     headline. Decorations only: the page's colours stay the house blue. Drawn like Time Tracker's
+     (time-tracker src/components/Season.tsx). */
+  .xmas-hat, .ny-hat, .ny-sky, .season-lights{display:none}
   .brand .logo{position:relative; flex:none}
-  [data-season="christmas"] header.top{position:relative}
+  [data-season] header.top{position:relative}
   [data-season="christmas"] .xmas-hat{
     display:block; position:absolute; left:2%; top:-34%; width:62%; transform:rotate(-14deg); pointer-events:none;
   }
-  [data-season="christmas"] .xmas-lights{
+  [data-season] .season-lights{
     display:block; position:absolute; left:0; right:0; top:100%; height:26px; margin-top:-2px; pointer-events:none;
     background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26'%3E%3Cpath d='M0 2Q40 11 80 2Q120 11 160 2' fill='none' stroke='%2334434F' stroke-width='1.5'/%3E%3Cpath d='M18 5h4v4h-4zM58 5h4v4h-4zM98 5h4v4h-4zM138 5h4v4h-4z' fill='%2334434F'/%3E%3Cellipse cx='20' cy='13' rx='3.2' ry='4.6' fill='%23E5484D'/%3E%3Cellipse cx='60' cy='13' rx='3.2' ry='4.6' fill='%23F5C451'/%3E%3Cellipse cx='100' cy='13' rx='3.2' ry='4.6' fill='%233FBF7F'/%3E%3Cellipse cx='140' cy='13' rx='3.2' ry='4.6' fill='%236FB7F0'/%3E%3C/svg%3E") repeat-x;
   }
-  .xmas-lights i{position:absolute; inset:0; animation:xmas-glow 3.6s ease-in-out infinite}
-  .xmas-lights i:first-child{
+  .season-lights i{position:absolute; inset:0; animation:season-glow 3.6s ease-in-out infinite}
+  .season-lights i:first-child{
     background:radial-gradient(circle at 20px 13px, rgb(229 72 77 / .6), transparent 11px),
       radial-gradient(circle at 100px 13px, rgb(63 191 127 / .6), transparent 11px);
     background-size:160px 26px;
   }
-  .xmas-lights i:last-child{
+  .season-lights i:last-child{
     background:radial-gradient(circle at 60px 13px, rgb(245 196 81 / .6), transparent 11px),
       radial-gradient(circle at 140px 13px, rgb(111 183 240 / .6), transparent 11px);
     background-size:160px 26px; animation-delay:-1.8s;
   }
-  @keyframes xmas-glow{0%,100%{opacity:.15} 50%{opacity:1}}
-  @media (prefers-reduced-motion:reduce){.xmas-lights i{animation:none; opacity:.7}}
+  [data-season="newyear"] .ny-hat{
+    display:block; position:absolute; left:0; top:-52%; width:46%; transform:rotate(-20deg); pointer-events:none;
+  }
+  [data-season="newyear"] .season-lights{
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26'%3E%3Cpath d='M0 2Q40 11 80 2Q120 11 160 2' fill='none' stroke='%2334434F' stroke-width='1.5'/%3E%3Cg fill='%23F7D27A'%3E%3Cpath d='M20 6.5l2 4.3 4.7.6-3.5 3.2.9 4.7-4.1-2.3-4.1 2.3.9-4.7-3.5-3.2 4.7-.6z'/%3E%3Cpath d='M100 6.5l2 4.3 4.7.6-3.5 3.2.9 4.7-4.1-2.3-4.1 2.3.9-4.7-3.5-3.2 4.7-.6z'/%3E%3C/g%3E%3Cg fill='%23FFF3D6'%3E%3Ccircle cx='60' cy='11' r='3'/%3E%3Ccircle cx='140' cy='11' r='3'/%3E%3C/g%3E%3C/svg%3E");
+  }
+  [data-season="newyear"] .season-lights i:first-child{
+    background-image:radial-gradient(circle at 20px 13px, rgb(247 210 122 / .6), transparent 12px),
+      radial-gradient(circle at 100px 13px, rgb(247 210 122 / .6), transparent 12px);
+  }
+  [data-season="newyear"] .season-lights i:last-child{
+    background-image:radial-gradient(circle at 60px 11px, rgb(255 243 214 / .55), transparent 10px),
+      radial-gradient(circle at 140px 11px, rgb(255 243 214 / .55), transparent 10px);
+  }
+  /* A spark climbs, then the burst opens where it stopped, sinks a little and fades. Only transform and opacity move. */
+  [data-season="newyear"] .hero{position:relative; isolation:isolate}
+  [data-season="newyear"] .ny-sky{display:block; position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none}
+  .ny-sky span{position:absolute; width:0; height:0}
+  .ny-sky i{
+    position:absolute; left:-1px; top:0; width:2px; height:46px; border-radius:2px; opacity:0;
+    background:linear-gradient(currentColor, transparent);
+    animation:ny-climb var(--seconds) cubic-bezier(.2,.6,.4,1) var(--wait) infinite;
+  }
+  .ny-sky svg{
+    position:absolute; left:calc(var(--size) / -2); top:calc(var(--size) / -2); width:var(--size); height:var(--size);
+    fill:none; stroke:currentColor; stroke-linecap:round; opacity:0;
+    animation:ny-burst var(--seconds) linear var(--wait) infinite;
+  }
+  @keyframes ny-climb{
+    0%{transform:translateY(320px); opacity:0} 2%{opacity:.8} 12%{transform:translateY(0); opacity:.5}
+    13%,100%{transform:translateY(0); opacity:0}
+  }
+  @keyframes ny-burst{
+    0%,12%{transform:scale(.04); opacity:0; animation-timing-function:cubic-bezier(.1,.8,.3,1)}
+    13%{opacity:.85; animation-timing-function:cubic-bezier(.1,.8,.3,1)}
+    26%{transform:scale(.94); opacity:.75}
+    40%,100%{transform:translateY(16px) scale(1); opacity:0}
+  }
+  /* On a phone the headline fills the width: fewer, smaller and fainter behind it. */
+  @media (max-width:720px){.ny-sky{opacity:.45} .ny-sky span:nth-of-type(n+4){display:none} .ny-sky svg{scale:.7}}
+  @keyframes season-glow{0%,100%{opacity:.15} 50%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){
+    .season-lights i{animation:none; opacity:.7}
+    .ny-sky i{display:none} .ny-sky svg{animation:none; opacity:.3}
+  }
 </style>
 <script>
-  // The Christmas switch: the days are here and nowhere else. The month and the day are read by name: browsers do not
+  // The season switch: the days are here and nowhere else. The month and the day are read by name: browsers do not
   // all write a whole date in the same order.
   (function () {
     try {
       var now = {};
       new Intl.DateTimeFormat("en", {timeZone: "America/Toronto", month: "numeric", day: "numeric"})
         .formatToParts(new Date()).forEach(function (part) { now[part.type] = Number(part.value); });
-      if (now.month === 12 || (now.month === 1 && now.day === 1)) document.documentElement.setAttribute("data-season", "christmas");
+      var season = now.month === 12 ? "christmas" : now.month === 1 && now.day <= 7 ? "newyear" : "";
+      if (season) document.documentElement.setAttribute("data-season", season);
     } catch (e) {}
   })();
 </script>
@@ -280,14 +325,22 @@
 
 <header class="top">
   <div class="shell">
-    <a class="brand" href="/"><span class="logo"><img src="art/avp-logo.png" alt="" width="160" height="147"><svg class="xmas-hat" viewBox="0 0 66 48" aria-hidden="true"><path d="M9 36C13 17 25 5 39 5c12 0 19 9 21 22-5-6-10-7-13-5l4 14z" fill="#D63A3F"/><path d="M39 5c12 0 19 9 21 22-5-6-10-7-13-5-1-7-4-13-8-17z" fill="#B02A31"/><rect x="4" y="33" width="52" height="12" rx="6" fill="#F6F3EC"/><circle cx="60" cy="28" r="5.5" fill="#F6F3EC"/></svg></span><b>Audio <em>Vision</em> Productions</b></a>
+    <a class="brand" href="/"><span class="logo"><img src="art/avp-logo.png" alt="" width="160" height="147"><svg class="xmas-hat" viewBox="0 0 66 48" aria-hidden="true"><path d="M9 36C13 17 25 5 39 5c12 0 19 9 21 22-5-6-10-7-13-5l4 14z" fill="#D63A3F"/><path d="M39 5c12 0 19 9 21 22-5-6-10-7-13-5-1-7-4-13-8-17z" fill="#B02A31"/><rect x="4" y="33" width="52" height="12" rx="6" fill="#F6F3EC"/><circle cx="60" cy="28" r="5.5" fill="#F6F3EC"/></svg><svg class="ny-hat" viewBox="0 0 48 60" aria-hidden="true"><path d="M24 8L42 52Q24 60 6 52z" fill="#6D5BD0"/><path d="M18.3 22L30.7 25.5 34 33 14.6 31zM11.3 39L37.3 41 40.6 49 8.4 46.5z" fill="#F7D27A"/><path d="M24 8L42 52Q36 55 30 56z" fill="#1B1440" opacity=".28"/><path d="M24 0l2.4 5.2 5.6.7-4.1 3.9 1 5.6-4.9-2.7-4.9 2.7 1-5.6L16 5.9l5.6-.7z" fill="#FFE9AE"/></svg></span><b>Audio <em>Vision</em> Productions</b></a>
     <span class="chip">Editing tools</span>
   </div>
-  <div class="xmas-lights" aria-hidden="true"><i></i><i></i></div>
+  <div class="season-lights" aria-hidden="true"><i></i><i></i></div>
 </header>
 
 <main>
   <section class="hero">
+    <div class="ny-sky" aria-hidden="true">
+      <svg width="0" height="0" style="display:none"><symbol id="ny-burst" viewBox="-50 -50 100 100" overflow="visible"><path d="M24.9 2.5Q34.8 3.5 44.8 8.5M18 8.7Q26.1 12.6 34.2 20.5M17.5 17.9Q24.4 25.1 31.4 36.2M8.2 18.2Q11.9 26.4 15.6 38.6M1.9 24.9Q2.6 34.9 3.4 48.9M-5.4 19.3Q-7.9 27.9 -10.3 40.6M-14.6 20.3Q-20.4 28.4 -26.3 40.5M-16.5 11.3Q-24 16.3 -31.4 25.4M-24.2 6.2Q-33.9 8.6 -43.6 15.1M-19.9 -2Q-28.9 -2.9 -37.8 0.2M-22.5 -10.9Q-31.5 -15.2 -40.5 -15.5M-14 -14.3Q-20.2 -20.8 -26.5 -23.2M-10.3 -22.8Q-14.4 -31.9 -18.5 -37M-1.5 -19.9Q-2.2 -28.9 -2.8 -33.9M6.8 -24.1Q9.5 -33.7 12.2 -39.3M11.7 -16.2Q16.9 -23.5 22.2 -26.8M20.7 -14.1Q28.9 -19.7 37.2 -21.3M19.4 -4.9Q28.1 -7.1 36.8 -5.4" stroke-width="1"/><path d="M28.2 11.3h0M8.3 11.0h0M5.2 30.5h0M-4.5 13.2h0M-23.0 20.3h0M-12.8 3.2h0M-28.2 -9.3h0M-8.3 -9.0h0M-5.2 -28.5h0M4.5 -11.2h0M23.0 -18.3h0M12.8 -1.2h0" stroke-width="1.8" stroke="#FFF6DF"/></symbol></svg>
+      <span style="left:80%; top:46%; color:#F7D27A; --size:270px; --seconds:7.5s; --wait:0s"><i></i><svg viewBox="-50 -50 100 100"><use href="#ny-burst" x="-50" y="-50" width="100" height="100"/></svg></span>
+      <span style="left:94%; top:34%; color:#F59AB5; --size:200px; --seconds:8.7s; --wait:1.6s"><i></i><svg viewBox="-50 -50 100 100"><use href="#ny-burst" x="-50" y="-50" width="100" height="100"/></svg></span>
+      <span style="left:66%; top:33%; color:#8CC8FF; --size:190px; --seconds:9.4s; --wait:3.9s"><i></i><svg viewBox="-50 -50 100 100"><use href="#ny-burst" x="-50" y="-50" width="100" height="100"/></svg></span>
+      <span style="left:91%; top:68%; color:#C3A6FF; --size:180px; --seconds:10.3s; --wait:5.2s"><i></i><svg viewBox="-50 -50 100 100"><use href="#ny-burst" x="-50" y="-50" width="100" height="100"/></svg></span>
+      <span style="left:71%; top:70%; color:#7FE3D0; --size:160px; --seconds:12.8s; --wait:7.1s"><i></i><svg viewBox="-50 -50 100 100"><use href="#ny-burst" x="-50" y="-50" width="100" height="100"/></svg></span>
+    </div>
     <div class="shell">
       <h1>Small tools for video editors.</h1>
       <p class="lede">Tools I build for my own edits and release once they hold up in real work. <b>Every download comes with step-by-step install instructions.</b></p>

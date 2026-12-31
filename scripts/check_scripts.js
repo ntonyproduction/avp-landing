@@ -674,20 +674,23 @@ function visits() {
     /counts visits/.test(read("privacy/index.html")) && /keeps nothing else/.test(read("privacy/index.html")) && !/runs no analytics/.test(read("privacy/index.html")));
 }
 
-// The hat and the lights. `american`: a browser that writes every date with the month first, as those of early 2023 do.
-function christmas() {
-  const lit = (when, american) => {
+// The season's hat, lights and fireworks. `american`: a browser that writes every date with the month first, as those of early 2023 do.
+function seasons() {
+  const season = (when, american) => {
     const page = element("html");
     const Format = function (locale, how) { return new Intl.DateTimeFormat(american ? "en-US" : locale, how); };
-    vm.runInNewContext(homeScript("The Christmas switch"), {
+    vm.runInNewContext(homeScript("The season switch"), {
       document: { documentElement: page }, Intl: { DateTimeFormat: Format }, Date: function () { return new Date(when); },
     });
-    return page.getAttribute("data-season") === "christmas";
+    return page.getAttribute("data-season") || "";
   };
   // Montreal's midnight, five hours after Greenwich's in winter
-  const days = { "2026-12-01T04:59Z": false, "2026-12-01T05:01Z": true, "2026-12-25T12:00Z": true, "2027-01-02T04:59Z": true, "2027-01-02T05:01Z": false, "2027-07-15T12:00Z": false };
-  const wrong = [false, true].flatMap((american) => Object.keys(days).filter((when) => lit(when, american) !== days[when]).map((when) => when + (american ? ", month first" : "")));
-  check("the home page is dressed for Christmas from December 1 to January 1, Montreal days, in every browser", !wrong.length, wrong);
+  const days = {
+    "2026-12-01T04:59Z": "", "2026-12-01T05:01Z": "christmas", "2026-12-25T12:00Z": "christmas", "2027-01-01T04:59Z": "christmas",
+    "2027-01-01T05:01Z": "newyear", "2027-01-08T04:59Z": "newyear", "2027-01-08T05:01Z": "", "2027-07-15T12:00Z": "",
+  };
+  const wrong = [false, true].flatMap((american) => Object.keys(days).filter((when) => season(when, american) !== days[when]).map((when) => when + (american ? ", month first" : "")));
+  check("the home page is dressed for Christmas from December 1 to 31 and for New Year from January 1 to 7, Montreal days, in every browser", !wrong.length, wrong);
 }
 
 // The bio links land here. The cards' pictures are 2.5 MB, and most visitors tap one of the first. At a launch the new card
@@ -992,7 +995,7 @@ function wires() {
   playButton();
   source();
   visits();
-  christmas();
+  seasons();
   pictures();
   heads();
   styles();

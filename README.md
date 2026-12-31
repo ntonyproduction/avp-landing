@@ -80,9 +80,10 @@ page rebuilt by its repo moves to the new version on its own; its card in `index
 changes it. Missed twice, Paperboy 1.2 (2026-10-19) the second time. So a tool update changes the card in the same
 commit as the tool page, and `py -3 scripts/check_versions.py` runs before the push.
 
-**The home page wears a Santa hat and a string of lights from December 1 to January 1** (Montreal days, added 2026-12-24),
-every year by itself. All of it is in `index.html`: the days in the small script in the head, the drawing under "Christmas"
-in the styles and in the header. The home page only, and decorations only: its colours stay the house blue.
+**The home page dresses for the season, every year by itself** (Montreal days): a Santa hat and a string of lights from
+December 1 to 31 (added 2026-12-24), then a party hat, gold lights and fireworks behind the headline from January 1 to 7
+(added 2026-12-31). All of it is in `index.html`: the days in the small script in the head, the drawing under "The
+seasons" in the styles, in the header and in the hero. The home page only, and decorations only: its colours stay the house blue.
 
 **Every page with a sign-up form loads `/email-check.js`** (added 2026-10-03). It catches the common address
 typos before the form is sent (`gmail.comrm`, `gmial.com`, `hotmial.com`) and offers "Did you mean ...?";
